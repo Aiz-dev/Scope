@@ -4,6 +4,12 @@ A native macOS and iOS workspace for programming study, personal development, an
 
 Scope はプログラミング学習・実践開発・Agentic Coding を整理するための個人向け開発ワークスペースです。
 
+## Public release
+
+Scope is planned for a future public release on macOS and iOS. The project is currently in development, and the release date and distribution method have not yet been announced.
+
+Scopeは将来的にmacOS・iOS向けアプリとして一般公開を予定しています。現在は開発中であり、公開時期・配布方法は未定です。
+
 ## Features
 
 - 今日の作業、単発タスク、未完了作業の繰り越し
