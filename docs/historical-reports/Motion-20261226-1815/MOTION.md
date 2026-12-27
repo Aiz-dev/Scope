@@ -1,7 +1,7 @@
-> Public-safe copy of a historical development record. Private paths, configuration and individual schedule details may be omitted. Referenced raw visuals and logs remain in the private archive rather than this repository.
+> 当時の開発・検証記録の公開用抜粋。個人情報と環境固有の情報は省略。〔 〕は公開版に収録していない資料への参照。後続の判定は[履歴索引](../../history/README.md)を参照。
 
 # Scope Lab　操作と確認範囲　2026年12月26日
-統括 /root と設計 [agent role]。親フォルダの承認済みSPEC・v3、12/26の追加依頼が基準。通常版・前回版・実データ・外部送信・署名と端末設定は変更しない。
+統括 と設計 [agent role]。親フォルダの承認済みSPEC・v3、12/26の追加依頼が基準。通常版・前回版・実データ・外部送信・署名と端末設定は変更しない。
 
 入力中の視線と確定した値を保つ。押すとすぐ反応し、開始・完了・取消では次の本人作業と当日の行、次に数字と横棒がわかること。画面全体の再生成やタイマーによる保存待ちは、カーソル位置と逆操作を損なうため採用しない。既存のScopeMotionを共通化し、押下約0.13秒、行の開閉約0.2秒、進捗約0.26秒。Reduce Motion時には独自の移動・拡縮・数字の回転と補間を止め、文字や選択状態は残す。シートはOS標準を保ち、アプリ内の確認表示は入力を遮らず、保存処理に成功したときだけ戻り先に出す。連打、取消、エラー、再読込で検収する。
 

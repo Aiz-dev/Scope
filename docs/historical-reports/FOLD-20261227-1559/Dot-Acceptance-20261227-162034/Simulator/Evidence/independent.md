@@ -1,4 +1,4 @@
-> Public-safe copy of a historical development record. Private paths, configuration and individual schedule details may be omitted. Referenced raw visuals and logs remain in the private archive rather than this repository.
+> 当時の開発・検証記録の公開用抜粋。個人情報と環境固有の情報は省略。〔 〕は公開版に収録していない資料への参照。後続の判定は[履歴索引](../../../../../history/README.md)を参照。
 
 # Scope FOLD 独立検収記録
 
@@ -10,4 +10,4 @@
 - Mac追加10本とSimulatorの低減録画を照合。4区間のクリック、低減時の完成像、再ロックと新規窓で再生なし。Macは空の画面枠の大小、iPhoneはホームと復元後の実画面でFOLDを確認。専用Simulatorで認証、メモ保存と再起動復元が成功。タップ初回はXCTest成功後の追加確認で撮影間隔1229msが上限超過。同じテストを再実行して550ms、直後と期限後の認証画像は一致。
 - 同じ221テストのDebug・Release、時計142条件と状態27条件を確認。両ZIPのCRC、専用ID、6.0/36、Mac実行ファイル39f6f0caと録画対象、SimulatorのFOLDGround設定を確認。受領はPNGを含むWorkspaceで行う。
 
-統括が追加した参考測定は [wall.log](wall.log) と [receipt.log](receipt.log)。別ビルド完了後の同一実行ファイルでの再測定。独立検収後のアプリ変更なし。
+統括が追加した参考測定は 〔wall.log〕 と 〔receipt.log〕。別ビルド完了後の同一実行ファイルでの再測定。独立検収後のアプリ変更なし。

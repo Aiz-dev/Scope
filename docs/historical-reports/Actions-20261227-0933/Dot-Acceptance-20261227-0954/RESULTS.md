@@ -1,4 +1,4 @@
-> Public-safe copy of a historical development record. Private paths, configuration and individual schedule details may be omitted. Referenced raw visuals and logs remain in the private archive rather than this repository.
+> 当時の開発・検証記録の公開用抜粋。個人情報と環境固有の情報は省略。〔 〕は公開版に収録していない資料への参照。後続の判定は[履歴索引](../../../history/README.md)を参照。
 
 # Dot独立検収｜Scope 1.0 Build 34 cdb5fb28
 
@@ -10,10 +10,10 @@
 |---|---|
 | 配布アーカイブ SHA-256と66ファイルの照合 | 合格 cdb5fb28 |
 | Debug/Release全件 | 各197/197、計394/394。スキップ0。LAN各6、管理同期各8、行動各14、学習履歴各15 |
-| Mac Release・iPhone Debugの署名、同一Team/Bundle ID、1.0(34) | 合格。iOSプロファイルは12/31 18:22 JST期限、接続iPhoneに適合 |
+| Mac Release・iPhone Debugの署名、同一Team/Bundle ID、1.0(34) | 合格。iOSプロファイルは検査時に有効で、接続iPhoneに適合 |
 | 旧版からの合成データ、7過程再起動・保護ファイル | 合格。Logs/restart.log |
 | Mac隔離SwiftUI実操作 | 3幅のホーム開始/完了/取消、学習履歴の編集/取消/削除/復元が再試験合格。Mac-UI-logs、Mac-UI-screens参照。実Macの現用アプリの操作ではない |
-| iOS専用Simulatorの初期認証、完全終了、再ログイン | 合格。検査用Bundle ID local.devpost.notebook.sandbox20261227、テスト専用一時値のみ使用（秘密値は記録していない） |
+| iOS専用Simulatorの初期認証、完全終了、再ログイン | 合格。検査用Bundle ID 【検証用識別子を省略】、テスト専用一時値のみ使用（秘密値は記録していない） |
 | iOSホーム表示・開始・完了・取消 | 合格、3段階、90分、0/3→1/3→0/3 |
 | iOS日本語の実キーボード入力、変換、保存・再起動 | 合格。体系学習の行を編集して元IDを維持、再ログイン後も保持 |
 | iOS後続作業の登録 | 新IDを付与する処理自体は合格。ただし以下の仕様不一致 |

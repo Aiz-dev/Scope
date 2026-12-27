@@ -19,6 +19,14 @@ Scopeは将来的にmacOS・iOS向けアプリとして一般公開を予定し�
 - Mac / iPhone のローカル保存、手動の LAN 同期
 - FOLD のロゴ、起動アニメーション、Reduce Motion 対応
 
+## Development and verification history
+
+[開発・品質検証の履歴](docs/history/README.md) では、初期試作から v6.0 Build 36 の FOLD＋LIGHT まで、各版での変更、差し戻し、再検収、実際の導入先を確認できます。
+
+- **版別の検収**　[初期試作〜Build 30](docs/history/early.md) · [Scope Lab〜Build 36](docs/history/releases.md)
+- **テスト**　[成功・失敗・スキップと再試行](docs/history/tests.md) · [全221件とソース](docs/history/test-cases.md)
+- **不具合と修正**　[初期の台帳](docs/history/early-issues.md) · [Lab 以降の台帳](docs/history/issues.md) · [証拠の索引](docs/history/evidence.md)
+
 ## Development
 
 Current baseline: **v6.0 · Build 36** (2026-12-27; production candidate cbdf8044). This repository is a public-safe source export, not a signed app distribution. The public export replaces the original personal login identifier with `Scope` and removes the developer's signing team. It does not contain anyone's private data, credentials, signing certificates or live device backups.
