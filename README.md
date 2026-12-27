@@ -1,2 +1,39 @@
 # Scope
+
 A native macOS and iOS workspace for programming study, personal development, and agentic coding. Track tasks, learning progress, and development logs.
+
+Scope はプログラミング学習・実践開発・Agentic Coding を整理するための個人向け開発ワークスペースです。
+
+## Features
+
+- 今日の作業、単発タスク、未完了作業の繰り越し
+- JavaScript / TypeScript 体系学習、実践開発、復習の連携
+- 学習記録（履修・理解度・自力実装・復習）と案件別進捗
+- 開発報告の取り込み・確認・履歴、クイックメモ
+- Mac / iPhone のローカル保存、手動の LAN 同期
+- FOLD のロゴ、起動アニメーション、Reduce Motion 対応
+
+## Development
+
+Current baseline: **v6.0 · Build 36** (2026-12-27; production candidate cbdf8044). This repository is a public-safe source export, not a signed app distribution. The public export replaces the original personal login identifier with `Scope` and removes the developer's signing team. It does not contain anyone's private data, credentials, signing certificates or live device backups.
+
+Open `DevPost.xcodeproj` in Xcode. Select the shared `DevPost` scheme and the appropriate target. Configure your own signing team, bundle identifier, and device when installing on a physical device. For the first login to a fresh installation of this export, enter ID `Scope` and choose your own password. Use a separate bundle identifier when testing alongside an existing install.
+
+Core tests:
+
+```sh
+swift test
+swift test -c release
+```
+
+For design, architecture and the recorded acceptance history, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/VERIFICATION.md](docs/VERIFICATION.md).
+
+## Data and privacy
+
+The source code, fixtures and public design documentation are separated from the user's device data. Password verifier records are stored by the device's Keychain; data files are local. The app lock does not itself guarantee that every stored file is encrypted. Do not commit personal data, exported memos, developer credentials, device identifiers, signed binaries or backup files.
+
+## License
+
+No license for third-party redistribution is granted by this README. The repository is source-visible; a separate licensing decision will be made by the author.
+
+Detailed historical reports: [docs/historical-reports/](docs/historical-reports/). Public export tests: [docs/PUBLIC-EXPORT-TESTS.md](docs/PUBLIC-EXPORT-TESTS.md).
