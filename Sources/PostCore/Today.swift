@@ -7,7 +7,7 @@ enum DevActivity: String, CaseIterable, Codable, Identifiable {
     var id: String { rawValue }
 }
 
-// Extra fields stay local. Neither the Step schema nor its sync digest changes.
+// Only selected fields travel via DevSyncSnapshot. Step and its digest stay unchanged.
 struct TaskInfo: Codable, Equatable {
     var activity: DevActivity? = nil
     var scheduledDay: String? = nil

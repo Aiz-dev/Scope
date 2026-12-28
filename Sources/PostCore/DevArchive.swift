@@ -23,6 +23,10 @@ struct DevData: Equatable, Codable {
     // restore only missing values, never replacing existing or unreadable bytes.
     var planCheckpoint:Data?
     var toolsCheckpoint:Data?
+    // Absent in earlier archives. Never send the archive or its checkpoints.
+    var syncHistory: DevSyncSnapshot?
+    // Local only. Taking a snapshot is not proof that the peer saw our edit.
+    var pendingTaskChanges: [String:Set<UUID>]?
     func recoverPlans(_ stored:Data) throws -> Data {
         let value = stored.isEmpty ? (planCheckpoint ?? Data()) : stored
         if !value.isEmpty {

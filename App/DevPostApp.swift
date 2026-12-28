@@ -205,7 +205,7 @@ struct Home: View {
                         Button("接続・同期を開く") { connecting = true }.buttonStyle(.borderedProminent)
                         Divider()
                         DisclosureGroup("データの扱い") {
-                            Text("メモ・開発ログ・プロジェクトは端末に保存し、手動で操作したときだけ同じWi-Fi上のペアリング済み端末と同期します。下書き、添付ファイルは同期しません。回答の依頼は別操作です。MacのCodexに渡すのは依頼した質問、同じスレッドの回答履歴、Macで選んだファイルです。").padding(.vertical, 8)
+                            Text("メモ・ログ・案件・体系学習の確定記録・ToDoは、同じWi-Fi上でペアリングした端末と手動で同期します。報告原文や下書き、学習の自由記述、添付ファイル、設定、認証情報は端末に残ります。回答の依頼は別操作です。MacのCodexに渡すのは依頼した質問、同じスレッドの回答履歴、Macで選んだファイルです。").padding(.vertical, 8)
                         }
                     }.frame(maxWidth: TypeScale.formWidth, alignment: .leading).padding(24).frame(maxWidth: .infinity) }
                 }
@@ -409,7 +409,7 @@ struct Home: View {
             #else
             phoneConnection
             #endif
-            Label("起動先・下書き・添付・ゴミ箱は端末ごとに保持します。", systemImage: "info.circle")
+            Label("報告原文・自由記述の根拠・下書き・添付・設定は端末ごとに保持します。", systemImage: "info.circle")
                 .font(.footnote).foregroundStyle(syncMuted)
         }
         .padding(visibleSyncPadding)
@@ -441,6 +441,9 @@ struct Home: View {
                 if !notebook.syncMessage.isEmpty {
                     Text(notebook.syncMessage).font(.footnote.monospaced()).foregroundStyle(syncMuted)
                         .textSelection(.enabled)
+                }
+                if !notebook.developmentNotice.isEmpty {
+                    Text(notebook.developmentNotice).font(.subheadline).foregroundStyle(syncMuted)
                 }
                 Text("受信を開始し、iPhoneの「Wi-Fi同期」でQRを読み取ります。")
                     .font(.footnote).foregroundStyle(syncMuted)
@@ -546,13 +549,13 @@ struct Home: View {
                 }.font(.subheadline)
             }
             syncCard {
-                syncHeading("メモ・ログ・プロジェクト", icon: "note.text")
-                Text("保存済みメモとピン留め、ログ、プロジェクトの目標・日程・リンク・タスク・状態を双方向に同期します。競合時は上書きしません。")
+                syncHeading("学習・ToDo・記録と計画", icon: "note.text")
+                Text("メモ・ログ・案件に加え、体系学習の確定記録と履歴、次の作業、単発、担当・予定・完了状態を双方向に同期します。学習記録の削除と復元も反映します。競合した内容は両端末に残します。")
                     .font(.footnote).foregroundStyle(syncMuted)
                 Button {
                     Task { await notebook.syncMemos(address: notebook.syncAddress, port: notebook.syncPort, code: notebook.syncKey) }
                 } label: {
-                    Label("メモ・ログ・計画を同期", systemImage: "arrow.trianglehead.2.clockwise").frame(maxWidth: .infinity)
+                    Label("学習・ToDo・記録と計画を同期", systemImage: "arrow.trianglehead.2.clockwise").frame(maxWidth: .infinity)
                 }.buttonStyle(ScopeButton(primary: true)).disabled(!canSync)
                 if notebook.busy { ProgressView("通信中…").font(.footnote) }
                 if !notebook.syncMessage.isEmpty {

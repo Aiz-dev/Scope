@@ -20,6 +20,7 @@
 		4C598A137F97C1AD3305FD1D /* App/DevHome.swift in Sources */ = {isa = PBXBuildFile; fileRef = C881D490F2EAA29CEA919548 /* App/DevHome.swift */; };
 		1CE7EAA30BA4F8ED1A9C824D /* Sources/PostCore/Today.swift in Sources */ = {isa = PBXBuildFile; fileRef = 014482F2EDD5203FA8EB1613 /* Sources/PostCore/Today.swift */; };
 		21C2A972331859894A9504F6 /* Sources/PostCore/DevArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50B192364F4671326331A1DB /* Sources/PostCore/DevArchive.swift */; };
+		91089F304EE64D6FA7EEA919 /* Sources/PostCore/DevSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56C4B062FC4447D9A836EB73 /* Sources/PostCore/DevSync.swift */; };
 		C12C7BD6B9A4B5F5C7763B7F /* App/TaskBoard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B027A99ABAFC7AAE50DE93E /* App/TaskBoard.swift */; };
 		000000000000000000000014 /* App/DevPostApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000000A /* App/DevPostApp.swift */; };
 		000000000000000000000015 /* Sources/PostCore/PostStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000000B /* Sources/PostCore/PostStore.swift */; };
@@ -49,6 +50,7 @@
 		C881D490F2EAA29CEA919548 /* App/DevHome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/DevHome.swift; sourceTree = "<group>"; };
 		014482F2EDD5203FA8EB1613 /* Sources/PostCore/Today.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/PostCore/Today.swift; sourceTree = "<group>"; };
 		50B192364F4671326331A1DB /* Sources/PostCore/DevArchive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/PostCore/DevArchive.swift; sourceTree = "<group>"; };
+		56C4B062FC4447D9A836EB73 /* Sources/PostCore/DevSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/PostCore/DevSync.swift; sourceTree = "<group>"; };
 		8B027A99ABAFC7AAE50DE93E /* App/TaskBoard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/TaskBoard.swift; sourceTree = "<group>"; };
 		00000000000000000000000A /* App/DevPostApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/DevPostApp.swift; sourceTree = "<group>"; };
 		00000000000000000000000B /* Sources/PostCore/PostStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/PostCore/PostStore.swift; sourceTree = "<group>"; };
@@ -82,6 +84,7 @@
 				C881D490F2EAA29CEA919548 /* App/DevHome.swift */,
 				014482F2EDD5203FA8EB1613 /* Sources/PostCore/Today.swift */,
 				50B192364F4671326331A1DB /* Sources/PostCore/DevArchive.swift */,
+				56C4B062FC4447D9A836EB73 /* Sources/PostCore/DevSync.swift */,
 				8B027A99ABAFC7AAE50DE93E /* App/TaskBoard.swift */,
 				000000000000000000000051,
 				000000000000000000000053,
@@ -183,6 +186,7 @@
 				4C598A137F97C1AD3305FD1D /* App/DevHome.swift in Sources */,
 				1CE7EAA30BA4F8ED1A9C824D /* Sources/PostCore/Today.swift in Sources */,
 				21C2A972331859894A9504F6 /* Sources/PostCore/DevArchive.swift in Sources */,
+				91089F304EE64D6FA7EEA919 /* Sources/PostCore/DevSync.swift in Sources */,
 				C12C7BD6B9A4B5F5C7763B7F /* App/TaskBoard.swift in Sources */,
 				000000000000000000000052,
 				000000000000000000000054,
@@ -295,7 +299,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				"ENABLE_DEBUG_DYLIB[sdk=iphoneos*]" = NO;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) DEBUG";
-				CURRENT_PROJECT_VERSION = 36;
+				CURRENT_PROJECT_VERSION = 37;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
@@ -325,7 +329,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_OBJC_WEAK = YES;
-				CURRENT_PROJECT_VERSION = 36;
+				CURRENT_PROJECT_VERSION = 37;
 				DEAD_CODE_STRIPPING = YES;
 				"DEVELOPMENT_TEAM[sdk=macosx*]" = "";
 				GENERATE_INFOPLIST_FILE = YES;

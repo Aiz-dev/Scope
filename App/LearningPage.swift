@@ -273,8 +273,9 @@ struct LearningPage: View {
                     }.padding(.vertical,8)
                         .transition(ScopeMotion.item(reduced:reduced))
                 }
-            }.accessibilityIdentifier("learning-deleted")
-                .transition(ScopeMotion.item(reduced:reduced))
+            }
+            .disclosureGroupStyle(RecordDisclosureStyle(identifier: "learning-deleted"))
+            .transition(ScopeMotion.item(reduced:reduced))
         }
     }
 
@@ -316,6 +317,7 @@ struct LearningPage: View {
                                         }.padding(.vertical, 8)
                                     }
                                 }
+                                .disclosureGroupStyle(RecordDisclosureStyle(identifier: "learning-history-" + entry.id.uuidString))
                             }
                         }.padding(.vertical, 8)
                     } label: {
@@ -323,9 +325,10 @@ struct LearningPage: View {
                             Text(entry.theme).font(.body).fixedSize(horizontal: false, vertical: true)
                             Text([entry.unitID, entry.state?.rawValue ?? "状態未確認", entry.practice]
                                 .filter { !$0.isEmpty }.joined(separator: "　"))
-                                .font(.subheadline).foregroundStyle(DevStyle.muted).fixedSize(horizontal: false, vertical: true)
-                        }.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                                .font(recordFont(13)).foregroundStyle(DevStyle.muted).fixedSize(horizontal: false, vertical: true)
+                        }
                     }
+                    .disclosureGroupStyle(RecordDisclosureStyle(identifier: "learning-record-" + entry.id.uuidString))
                     .transition(ScopeMotion.item(reduced: reduced))
                     DevStyle.line.frame(height: 1)
                 }
@@ -334,6 +337,14 @@ struct LearningPage: View {
         .animation(ScopeMotion.Phase.row.animation(reduced: reduced), value: summary.latest.map(\.id))
         .animation(ScopeMotion.Phase.row.animation(reduced: reduced), value: deleted.map(\.id))
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func recordFont(_ points: CGFloat) -> Font {
+        #if os(macOS)
+        return .system(size: points * scale, weight: .light)
+        #else
+        return .subheadline
+        #endif
     }
 
     private func details(_ entry: LearningEntry) -> some View {
@@ -355,13 +366,13 @@ struct LearningPage: View {
             proof("技術的判断力", entry.judgment)
             if entry.retention != .init() { proof("後日の確認", entry.retention) }
             if !entry.next.isEmpty { Text("次にやること　" + entry.next).foregroundStyle(DevStyle.accent) }
-        }.font(.subheadline).monospacedDigit().frame(maxWidth: .infinity, alignment: .leading)
+        }.font(recordFont(14)).monospacedDigit().frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func proof(_ name: String, _ value: LearningEntry.Evidence) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(name + "　" + (value.result?.rawValue ?? "正誤未確認") + "　" + value.level.rawValue)
-            if !value.note.isEmpty { Text(value.note).foregroundStyle(DevStyle.muted) }
+            if !value.note.isEmpty { Text(value.note).font(recordFont(13)).foregroundStyle(DevStyle.muted) }
         }
     }
 
@@ -428,9 +439,93 @@ struct LearningPage: View {
                     Text("正式カリキュラムv1.0の必修は60時間、発展は任意の8時間です。学習の詳細はCodex側のprogress.mdで管理します。")
                 }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 10)
             }
-            Text("Scopeには確認した概要と次の行動を端末内に保存します。progress.mdへの自動書き戻しはありません。")
+            Text("体系学習の確定記録と履歴を手動で同期できます。自由テーマと根拠の文章はこの端末に残ります。progress.mdへの自動書き戻しはありません。")
                 .font(.subheadline).foregroundStyle(DevStyle.muted)
         }.lineSpacing(3)
+    }
+}
+
+// Only the header is a button. The expanded content has its own controls.
+private struct RecordDisclosureStyle: DisclosureGroupStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduced
+    let identifier: String
+
+    #if os(macOS)
+    @available(macOS 14, *)
+    private struct HeaderFocus: ViewModifier {
+        private enum Ring { case system, hidden, restored }
+        @FocusState private var focused: Bool
+        @State private var ring = Ring.system
+        let toggle: () -> Void
+
+        func body(content: Content) -> some View {
+            content.focusable()
+                .focused($focused)
+                .focusEffectDisabled(ring != .system)
+                .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in ring = .hidden })
+                .onChange(of: focused) { if !focused { ring = .system } }
+                // AppKit redraws its ring on focus changes. A key after a click stays on the same row.
+                .overlay {
+                    if focused && ring == .restored {
+                        RoundedRectangle(cornerRadius: 3)
+                            .stroke(Color(nsColor: .keyboardFocusIndicatorColor), lineWidth: 3)
+                            .padding(-1.5)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .onKeyPress(keys: [.space, .return], phases: .down) { key in
+                    guard key.modifiers.isEmpty else { return .ignored }
+                    if ring == .hidden { ring = .restored }
+                    toggle()
+                    return .handled
+                }
+        }
+    }
+    #endif
+
+    func makeBody(configuration: Configuration) -> some View {
+        let arrow = Image(systemName: "chevron.right")
+            .rotationEffect(.degrees(configuration.isExpanded ? 90 : 0))
+            .accessibilityHidden(true)
+        func toggle() {
+            withAnimation(ScopeMotion.Phase.disclosure.animation(reduced: reduced)) {
+                configuration.isExpanded.toggle()
+            }
+        }
+        let header = Button(action: toggle) {
+            HStack(spacing: 6) {
+                #if os(macOS)
+                arrow.font(.system(size: 10, weight: .semibold))
+                #endif
+                configuration.label
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                #if os(iOS)
+                arrow.font(.body.weight(.semibold)).foregroundStyle(DevStyle.accent)
+                #endif
+            }
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .accessibilityIdentifier(identifier)
+        .accessibilityValue(configuration.isExpanded ? "展開中" : "折りたたみ中")
+
+        return VStack(alignment: .leading, spacing: 4) {
+            #if os(macOS)
+            if #available(macOS 14, *) {
+                header.modifier(HeaderFocus(toggle: toggle))
+            } else {
+                header
+            }
+            #else
+            header
+            #endif
+            if configuration.isExpanded {
+                configuration.content.transition(ScopeMotion.item(reduced: reduced))
+            }
+        }
     }
 }
 

@@ -20,6 +20,15 @@ final class Notebook: ObservableObject {
     @Published private(set) var offline = false
     private let networkMonitor = NWPathMonitor()
     init() {
+        #if os(macOS)
+        developmentObserver = NotificationCenter.default.publisher(for: PlanArchive.developmentReceived)
+            .sink { [weak self] notice in
+                guard let self, notice.object as? URL == self.store?.managementFile,
+                      let count = notice.userInfo?["conflicts"] as? Int else { return }
+                self.developmentNotice = count == 0 ? "学習・ToDoの照合が完了しました。" :
+                    "学習・ToDoに競合が " + String(count) + "件あります。両端末の内容を残しました。"
+            }
+        #endif
         networkMonitor.pathUpdateHandler = { [weak self] path in
             let disconnected = path.status == .unsatisfied
             Task { @MainActor in self?.offline = disconnected }
@@ -28,6 +37,8 @@ final class Notebook: ObservableObject {
     }
     deinit { networkMonitor.cancel() }
     #if os(macOS)
+    private var developmentObserver: AnyCancellable?
+    @Published private(set) var developmentNotice = ""
     @Published private(set) var pairing = ""
     @Published private(set) var listening = false
     private var receiver: LANReceiver?
@@ -135,6 +146,7 @@ final class Notebook: ObservableObject {
         receiver?.stop()
         receiver = nil
         listening = false
+        developmentNotice = ""
         pairingURL = nil
         pairing = ""
         syncMessage = "受信停止中"
@@ -149,7 +161,7 @@ final class Notebook: ObservableObject {
         guard let number = UInt16(port), number > 0 else { syncMessage = LANError.address.localizedDescription; return }
         busy = true
         defer { busy = false }
-        syncMessage = "メモ・ログ・プロジェクトを同期中…"
+        syncMessage = "学習・ToDo・記録と計画を同期中…"
         do {
             let result = try await LANSync.syncMemos(store, address: address, port: number, key: PairingKey(code: code))
             if result == .init() {
@@ -157,6 +169,16 @@ final class Notebook: ObservableObject {
             } else {
                 syncMessage = "Macへ メモ\(result.sent)件・ログ\(result.daysSent)日分／iPhoneへ メモ\(result.received)件・ログ\(result.daysReceived)日分"
                 syncMessage += "。プロジェクトはMacへ \(result.plansSent)件・iPhoneへ \(result.plansReceived)件"
+                if result.developmentTooLarge {
+                    syncMessage += "。学習・ToDoのデータ量が大きく、同期を完了できませんでした"
+                } else if result.developmentUnavailable {
+                    syncMessage += "。学習・ToDoは未同期です。両端末のバージョンと初期化状況を確認してください"
+                } else if store.projectKey != nil {
+                    syncMessage += "。学習・ToDoはMacへ \(result.developmentSent)件・iPhoneへ \(result.developmentReceived)件"
+                    if result.developmentConflicts > 0 {
+                        syncMessage += "。学習・ToDoで競合した \(result.developmentConflicts)件は両端末に残しました"
+                    }
+                }
                 if !result.planConflicts.isEmpty {
                     syncMessage += "。計画の競合（両方に保持） " + result.planConflicts.joined(separator: "、")
                 }

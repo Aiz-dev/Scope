@@ -90,7 +90,7 @@ struct TaskBoard: View {
             if let status = personal.routineStatus(on: selectedDay ?? day) {
                 Text(status).foregroundStyle(DevStyle.accent).font(.callout)
             }
-            Text("学習の3段階と案件なしの単発はこの端末に保存します。案件に追加したタスク名は計画の同期対象です。")
+            Text("学習の3段階と単発、担当・予定・完了状態は、対応する端末間で手動同期できます。")
                 .font(.caption).foregroundStyle(DevStyle.muted).fixedSize(horizontal: false, vertical: true)
         }
     }
