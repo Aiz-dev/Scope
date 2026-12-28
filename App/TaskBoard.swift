@@ -59,7 +59,7 @@ struct TaskBoard: View {
     private var controls: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 16) {
-                Text("タスク").font(.largeTitle.weight(.regular)).accessibilityAddTraits(.isHeader)
+                Text("タスク").font(.largeTitle.weight(.light)).accessibilityAddTraits(.isHeader)
                 Spacer()
                 if !projects.isEmpty {
                     Button(action: order) { Image(systemName: "arrow.up.arrow.down").frame(minWidth: 44, minHeight: 44) }
@@ -79,8 +79,7 @@ struct TaskBoard: View {
                 ForEach(RangeChoice.allCases, id: \.self) { Text($0.rawValue).tag($0) }
             }.pickerStyle(.segmented).labelsHidden().frame(maxWidth: 440, alignment: .leading)
             if range == .date {
-                DatePicker("予定・実績の日付", selection: $chosen, displayedComponents: .date)
-                    .datePickerStyle(.compact)
+                ScopeDateField(title: "予定・実績の日付", selection: $chosen, showsTitle: true)
                     .transition(ScopeMotion.item(reduced: reduced))
             }
             Picker("活動", selection: $selectedActivity) {
@@ -122,7 +121,7 @@ struct TaskBoard: View {
     @ViewBuilder private func localSection(_ title: String, rows: [ProjectPlan.Step]) -> some View {
         if !rows.isEmpty {
             let group = Group(project: .unassigned, plan: personal.plan, rows: rows, local: true)
-            Text(title).font(.title3.weight(.regular)).foregroundStyle(DevStyle.accent)
+            Text(title).font(.title3.weight(.light)).foregroundStyle(DevStyle.accent)
                 .frame(minHeight: 44).padding(.top, 15).accessibilityAddTraits(.isHeader)
             ForEach(rows) { step in row(step, group: group) }
         }
@@ -274,7 +273,7 @@ struct TaskBoard: View {
                     HStack {
                         Button { open(group.project) } label: {
                             HStack {
-                                Text(group.project.name).font(.title3.weight(.regular))
+                                Text(group.project.name).font(.title3.weight(.light))
                                 Image(systemName: "chevron.right").font(.caption)
                             }.multilineTextAlignment(.leading).frame(minHeight: 44)
                         }
@@ -448,11 +447,9 @@ struct TaskEditor: View {
         return VStack(alignment: .leading, spacing: 8) {
             Toggle(title, isOn: Binding(get: { value.wrappedValue != nil }, set: { value.wrappedValue = $0 ? initial : nil }))
             if value.wrappedValue != nil {
-                DatePicker(title, selection: Binding(get: {
+                ScopeDateField(title: title, selection: Binding(get: {
                     formatter.date(from: value.wrappedValue ?? initial) ?? Date()
-                }, set: { value.wrappedValue = formatter.string(from: $0) }),
-                           displayedComponents: time ? .hourAndMinute : .date)
-                    .labelsHidden().datePickerStyle(.compact)
+                }, set: { value.wrappedValue = formatter.string(from: $0) }), time: time)
                     .transition(ScopeMotion.item(reduced: reduced))
             }
         }
@@ -581,8 +578,8 @@ private struct RoutineEditor: View {
                 .font(.callout).foregroundStyle(DevStyle.muted)
             ForEach($periods) { $period in
                 VStack(alignment: .leading, spacing: 8) {
-                    DatePicker("開始日", selection: $period.from, displayedComponents: .date)
-                    DatePicker("終了日", selection: $period.through, displayedComponents: .date)
+                    ScopeDateField(title: "開始日", selection: $period.from, showsTitle: true)
+                    ScopeDateField(title: "終了日", selection: $period.through, showsTitle: true)
                     if period.through < period.from {
                         Text("終了日を開始日以降にしてください。").foregroundStyle(.red).font(.callout)
                     }
@@ -590,7 +587,7 @@ private struct RoutineEditor: View {
                         let id = period.id
                         periods.removeAll { $0.id == id }
                     }.frame(minHeight: 44).buttonStyle(.borderless)
-                }.datePickerStyle(.compact).transition(ScopeMotion.item(reduced: reduced))
+                }.transition(ScopeMotion.item(reduced: reduced))
             }
             Button {
                 let date = TaskDraft.format("yyyy-MM-dd").date(from: day) ?? Date()

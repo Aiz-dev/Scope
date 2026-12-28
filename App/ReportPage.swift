@@ -117,7 +117,7 @@ struct ReportPage: View {
 
     private var heading: some View {
         HStack(spacing: 12) {
-            Text("報告の取り込み").font(.title2.weight(.regular))
+            Text("報告の取り込み").font(.title2.weight(.light))
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 0)
             Button(action: cancel) {
@@ -128,7 +128,7 @@ struct ReportPage: View {
 
     private func action(_ title: String, enabled: Bool, perform: @escaping () -> Void) -> some View {
         Button(action: perform) {
-            Text(title).font(.body.weight(.medium))
+            Text(title).font(.body.weight(.light))
                 .padding(.horizontal, 18).frame(minHeight: 46)
                 .foregroundStyle(enabled ? DevStyle.bg : DevStyle.muted)
                 .background(enabled ? DevStyle.accent : DevStyle.panel, in: RoundedRectangle(cornerRadius: 8))
@@ -140,7 +140,7 @@ struct ReportPage: View {
     private func input(height: CGFloat) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Text("学習・開発の報告を貼り付ける").font(.title3.weight(.regular))
+                Text("学習・開発の報告を貼り付ける").font(.title3.weight(.light))
                 Text("この端末で原文から候補を抽出します。内容を確認して登録するまで保存されません。")
                     .font(.callout).foregroundStyle(DevStyle.muted)
                 ScopeEditor(composition: composition, placeholder: "Codexから受け取った報告の原文",
@@ -160,7 +160,7 @@ struct ReportPage: View {
             HStack {
                 Button { withAnimation(ScopeMotion.Phase.disclosure.animation(reduced: reduced)) { showOriginal.toggle() } } label: {
                     HStack {
-                        Text("原文").font(.title3.weight(.regular))
+                        Text("原文").font(.title3.weight(.light))
                         Image(systemName: "chevron.down").font(.caption)
                             .rotationEffect(.degrees(showOriginal ? 180 : 0))
                             .animation(ScopeMotion.Phase.row.animation(reduced: reduced), value: showOriginal)
@@ -326,7 +326,7 @@ struct ReportPage: View {
         let included = draft.candidates.filter(\.included).count
         return LazyVStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
-                Text("取り込み候補").font(.title3.weight(.regular)).accessibilityAddTraits(.isHeader)
+                Text("取り込み候補").font(.title3.weight(.light)).accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 6)
                 Text(String(included)).font(.largeTitle.weight(.light)).scopeNumber(included)
                 Text("/ \(draft.candidates.count) 件").font(.callout).monospacedDigit().foregroundStyle(DevStyle.muted)
@@ -365,7 +365,7 @@ struct ReportPage: View {
             if let issue {
                 Label {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("報告を登録できませんでした").font(.callout.weight(.medium))
+                        Text("報告を登録できませんでした").font(.callout.weight(.light))
                         Text(issue).font(.callout)
                     }
                 } icon: {

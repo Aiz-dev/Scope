@@ -35,6 +35,7 @@ struct WorkspaceFrame<Content: View, Tools: View>: View {
     let back: (() -> Void)?
     let go: (Area) -> Void
     let memo: () -> Void
+    let readingLog: Bool
     @ViewBuilder let content: (Bool) -> Content
     @ViewBuilder let tools: () -> Tools
     private func brand(_ small: Bool) -> some View {
@@ -43,7 +44,7 @@ struct WorkspaceFrame<Content: View, Tools: View>: View {
                 .frame(width:small ? 28 : 32,height:small ? 28 : 32)
                 .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
                 .accessibilityHidden(true)
-            Text("Scope").font(.system(size:small ? 21 : 24,weight:.regular))
+            Text("Scope").font(.system(size:small ? 21 : 24,weight:.light))
         }.fixedSize()
     }
 
@@ -99,7 +100,7 @@ struct WorkspaceFrame<Content: View, Tools: View>: View {
                     .background(DevStyle.accent.opacity(0.08),in:RoundedRectangle(cornerRadius:10))
             }.keyboardShortcut("n",modifiers:.command).foregroundStyle(DevStyle.accent)
             Label("端末内で保存・手動同期",systemImage:"lock")
-                .font(.system(size:12)).foregroundStyle(DevStyle.muted)
+                .font(.system(size: 12, weight: .light)).foregroundStyle(DevStyle.muted)
                 .padding(.vertical,20).frame(maxWidth:.infinity)
         }.padding(.horizontal,16).frame(width:216).background(DevStyle.side)
     }
@@ -165,7 +166,15 @@ struct WorkspaceFrame<Content: View, Tools: View>: View {
                         .animation(ScopeMotion.Phase.screen.animation(reduced: reduced), value: route)
                     if compact {
                         DevStyle.line.frame(height:1)
-                        HStack(spacing:0) { tabs(true) }
+                        // Retain the tab bar's exact height, including enlarged
+                        // labels, without a second set of focusable buttons.
+                        HStack(spacing:0) {
+                            if readingLog {
+                                tabs(true).hidden().accessibilityElement(children: .ignore).accessibilityHidden(true)
+                            } else {
+                                tabs(true)
+                            }
+                        }
                             .animation(ScopeMotion.Phase.row.animation(reduced: reduced), value: selected)
                             .padding(.vertical,5).background(DevStyle.side)
                     }
@@ -175,3 +184,120 @@ struct WorkspaceFrame<Content: View, Tools: View>: View {
         }
     }
 }
+
+// The system date controls ignore SwiftUI's font weight. Keep picking, focus,
+// calendar and accessibility with the native control, and style the field.
+struct ScopeDateField: View {
+    let title: String
+    @Binding var selection: Date
+    var time = false
+    var showsTitle = false
+    @Environment(\.locale) private var locale
+    @Environment(\.calendar) private var calendar
+    @Environment(\.timeZone) private var timeZone
+
+    var body: some View {
+        if showsTitle {
+            LabeledContent {
+                field
+            } label: {
+                Text(verbatim: title).fontWeight(.light).accessibilityHidden(true)
+            }
+        } else {
+            field
+        }
+    }
+
+    @ViewBuilder private var field: some View {
+        #if os(macOS)
+        ScopeMacDateField(title: title, selection: $selection, time: time)
+            .fixedSize()
+        #else
+        let format = Date.FormatStyle(date: time ? .omitted : .numeric, time: time ? .shortened : .omitted,
+                                     locale: locale, calendar: calendar, timeZone: timeZone)
+        DatePicker(title, selection: $selection, displayedComponents: time ? .hourAndMinute : .date)
+            .labelsHidden().datePickerStyle(.compact)
+            .fixedSize()
+            .overlay {
+                Text(selection, format: format)
+                    .font(.body.weight(.light)).foregroundStyle(DevStyle.ink)
+                    .lineLimit(1).minimumScaleFactor(0.75)
+                    .padding(.horizontal, 6)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(DevStyle.track, in: Capsule())
+                    .allowsHitTesting(false).accessibilityHidden(true)
+            }
+        #endif
+    }
+}
+#if os(macOS)
+import SwiftUI
+import AppKit
+
+struct ScopeMacDateField: NSViewRepresentable {
+    let title: String
+    @Binding var selection: Date
+    let time: Bool
+
+    @MainActor final class Coordinator: NSObject {
+        var selection: Binding<Date>
+        var calendar: Calendar?
+        var time = false
+
+        init(_ selection: Binding<Date>) {
+            self.selection = selection
+        }
+
+        @objc func changed(_ picker: NSDatePicker) {
+            guard picker.isEnabled, picker.dateValue != selection.wrappedValue else { return }
+            selection.wrappedValue = picker.dateValue
+            // The log can reject a date change while a draft is being composed.
+            let accepted = selection.wrappedValue
+            if picker.dateValue != accepted { picker.dateValue = accepted }
+        }
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator($selection) }
+
+    func makeNSView(context: Context) -> NSDatePicker {
+        let picker = NSDatePicker()
+        picker.datePickerStyle = .textFieldAndStepper
+        picker.datePickerMode = .single
+        picker.presentsCalendarOverlay = true
+        picker.font = .systemFont(ofSize: NSFont.systemFontSize(for: .regular), weight: .light)
+        picker.target = context.coordinator
+        picker.action = #selector(Coordinator.changed(_:))
+        return picker
+    }
+
+    func updateNSView(_ picker: NSDatePicker, context: Context) {
+        let coordinator = context.coordinator
+        coordinator.selection = $selection
+        var calendar = context.environment.calendar
+        calendar.locale = context.environment.locale
+        calendar.timeZone = context.environment.timeZone
+        if calendar != coordinator.calendar || time != coordinator.time {
+            coordinator.calendar = calendar
+            coordinator.time = time
+            picker.locale = calendar.locale
+            picker.calendar = calendar
+            picker.timeZone = calendar.timeZone
+            var elements: NSDatePicker.ElementFlags = time ? .hourMinute : .yearMonthDay
+            if !time {
+                // The short date in some calendar and locale combinations includes an era.
+                let formatter = DateFormatter()
+                formatter.locale = calendar.locale
+                formatter.calendar = calendar
+                formatter.dateStyle = .short
+                if formatter.dateFormat.contains("G") { elements.insert(.era) }
+            }
+            picker.datePickerElements = elements
+            picker.invalidateIntrinsicContentSize()
+        }
+        picker.setAccessibilityLabel(title)
+        picker.cell?.setAccessibilityLabel(title)
+        picker.isEnabled = context.environment.isEnabled
+        if picker.dateValue != selection { picker.dateValue = selection }
+    }
+}
+#endif
