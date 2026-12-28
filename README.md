@@ -31,7 +31,7 @@ Scopeは将来的にmacOS・iOS向けアプリとして一般公開を予定し�
 
 ## Development
 
-Current baseline: **v6.0 · Build 37** (2026-12-27; production candidate e5f9c22d). This repository is a public-safe source export, not a signed app distribution. The public export replaces the original personal login identifier with `Scope` and removes the developer's signing team. It does not contain anyone's private data, credentials, signing certificates or live device backups.
+Current baseline: **v6.0 · Build 38** (2026-12-28; production candidate 2dbc6ec2). This repository is a public-safe source export, not a signed app distribution. The public export replaces the original personal login identifier with `Scope` and removes the developer's signing team. It does not contain anyone's private data, credentials, signing certificates or live device backups.
 
 Open `DevPost.xcodeproj` in Xcode. Select the shared `DevPost` scheme and the appropriate target. Configure your own signing team, bundle identifier, and device when installing on a physical device. For the first login to a fresh installation of this export, enter ID `Scope` and choose your own password. Use a separate bundle identifier when testing alongside an existing install.
 

@@ -975,7 +975,7 @@ struct DayDraft: Codable {
     func retainingBoth(with stored: DayLog) -> DayLog {
         var result = stored
         func joined(_ a: String, _ b: String) -> String {
-            if a == b || b.isEmpty { return a }
+            if a.utf8.elementsEqual(b.utf8) || b.isEmpty { return a }
             return a.isEmpty ? b : a + "\n\n" + b
         }
         result.text = joined(stored.text, value.text)
@@ -990,7 +990,7 @@ struct DayDraft: Codable {
                     ProjectOverview.key(prior.tag) == ProjectOverview.key(row.tag)
             }
             if let prior = items.first(where: { $0.id == row.id || sameImport($0) }) {
-                if prior.tag == row.tag && prior.text == row.text && prior.next == row.next { continue }
+                if prior.tag.utf8.elementsEqual(row.tag.utf8) && prior.text.utf8.elementsEqual(row.text.utf8) && prior.next.utf8.elementsEqual(row.next.utf8) { continue }
                 if prior.id == row.id { row.id = UUID() }
                 if sameImport(prior) { row.importedStepID = nil }
             }
