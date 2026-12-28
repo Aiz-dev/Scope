@@ -171,7 +171,7 @@ struct LearningPage: View {
     }
 
     private func sectionTitle(_ text: String) -> some View {
-        Text(text).font(.system(size: 18 * scale, weight: .regular)).accessibilityAddTraits(.isHeader)
+        Text(text).font(.system(size: 18 * scale, weight: .light)).accessibilityAddTraits(.isHeader)
     }
 
     private func progress(_ summary: LearningSummary) -> some View {
@@ -496,14 +496,14 @@ private struct RecordDisclosureStyle: DisclosureGroupStyle {
         let header = Button(action: toggle) {
             HStack(spacing: 6) {
                 #if os(macOS)
-                arrow.font(.system(size: 10, weight: .semibold))
+                arrow.font(.system(size: 10, weight: .light))
                 #endif
                 configuration.label
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 #if os(iOS)
-                arrow.font(.body.weight(.semibold)).foregroundStyle(DevStyle.accent)
+                arrow.font(.body.weight(.light)).foregroundStyle(DevStyle.accent)
                 #endif
             }
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
@@ -681,7 +681,7 @@ private struct LearningEditor: View {
 
     private func evidence(_ label: String, _ prompt: String, _ item: Binding<LearningEntry.Evidence>) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(label).font(.headline)
+            Text(label).font(.headline.weight(.light))
             Picker(label + "の正誤", selection: item.result) {
                 Text("未確認").tag(LearningEntry.Result?.none)
                 ForEach(LearningEntry.Result.allCases, id: \.self) { Text($0.rawValue).tag(Optional($0)) }

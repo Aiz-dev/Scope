@@ -76,7 +76,11 @@ enum LogJournal {
         return DayDraft(saved ?? DayLog(), base: try saved?.digest())
     }
 
-    // A bounded preview. Only the expanded row invokes the Markdown renderer.
+    static func title(_ source: String) -> String {
+        LogMarkdown.firstTitle(source)
+    }
+
+    // Two-line excerpt retained for callers outside the journal list.
     static func excerpt(_ source: String) -> String {
         let lines = source.prefix(240).split(whereSeparator: \.isNewline)
         return lines.lazy.compactMap { line -> String? in

@@ -17,3 +17,15 @@
 - [#24](https://github.com/Aiz-dev/Scope/issues/24)：直接入力・一覧・編集・原文コピー・書き出し。Markdown整形と原文の分離。架空入力6,761バイトの出力一致、Mac GUI112項目。
 - 隔離実機間のWi-Fi双方向同期と原文一致。2026-12-28 11:29に両端末導入、既存データ保全確認。
 - 一覧の圧迫と長文閲覧はBuild 38で別途報告され、後続のBuild 39・[#25](https://github.com/Aiz-dev/Scope/issues/25)で追跡。
+
+## Build 39 — b57adc0f（2026-12-28）
+
+ログ一覧の簡素化、iPhone専用長文閲覧と幅・一覧位置の修正。製品検収：Debug・Release各277種類合格、失敗・スキップ0（同じ試験を構成別に実行。合算しない）。
+
+- [#25](https://github.com/Aiz-dev/Scope/issues/25)：iPhone専用読み取り画面、10/50/100KB×2幅×2文字設定のSimulatorで12条件の終端到達、20回の一覧復帰差0pt、Mac308項目の報告を照合。物理iPhoneでの長文終端到達は未確認のためIssueは開いたまま。
+- [#3](https://github.com/Aiz-dev/Scope/issues/3)：iOS Simulatorの保存後再起動直後に⌘Wで編集が閉じない、Esc単独不合格。通常時の ⌘W と ⌘[、UIボタンの閉じるは動作。iPhone物理外付けキーボードは未確認。
+- 独立検収はiPhone操作8/9（1不合格）で通常版への反映不可と判定したが、利用者は既知の問題を留保して導入を承認。DotがDebug/Release各277件・署名・バックアップ照合を再実施し、12:49に両端末を更新。Mac6ファイルと設定、iPhone94ファイルは導入前後一致。実機の長文閲覧・実Wi-Fi・VoiceOver等は確認待ち。
+
+### 公開用ソースの再検証（12/28）
+
+Build 39の公開用エクスポートをSwiftPMで再ビルドし、Debug・Releaseそれぞれ277件成功、失敗・スキップ0。署名チーム・個人用認証ID・私的な端末データは公開しない。実機の製品署名やアプリ配布を公開版で行ったという意味ではない。個別のPRは [Build 37 #26](https://github.com/Aiz-dev/Scope/pull/26) → [Build 38 #27](https://github.com/Aiz-dev/Scope/pull/27) の順で、Build 39はその後続差分。過去の各修正とPR作成日（2026-12-28）を区別する。

@@ -112,8 +112,8 @@ struct DevHome: View {
         .background(DevStyle.bg)
     }
 
-    private func font(_ size: CGFloat, _ weight: Font.Weight = .light) -> Font {
-        .system(size: size * scale, weight: weight)
+    private func font(_ size: CGFloat) -> Font {
+        .system(size: size * scale, weight: .light)
     }
 
     private var rule: some View { Rectangle().fill(DevStyle.line).frame(height: 1) }
@@ -124,7 +124,7 @@ struct DevHome: View {
             .accessibilityAddTraits(.isHeader)
         let parts = dateParts
         let date = VStack(alignment: .trailing, spacing: 1) {
-            Text(parts.date).font(font(compact ? 22 : 36, .thin).monospacedDigit())
+            Text(parts.date).font(font(compact ? 22 : 36).monospacedDigit())
             Text(parts.weekday).font(font(compact ? 11 : 13)).foregroundStyle(DevStyle.muted)
         }
         .accessibilityElement(children: .ignore)
@@ -154,7 +154,7 @@ struct DevHome: View {
             Text("/").foregroundStyle(DevStyle.muted)
             Text("\(total)").scopeNumber(total)
         }
-        .font(font(wide ? 39 : 22, .thin))
+        .font(font(wide ? 39 : 22))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("今日の進捗")
         .accessibilityValue("\(total)件中\(done)件完了")
@@ -163,7 +163,7 @@ struct DevHome: View {
     private func goal(wide: Bool) -> some View {
         let minutes = StudyStage.allCases.reduce(0) { $0 + $1.minutes }
         return HStack(alignment: .firstTextBaseline, spacing: 4) {
-            Text("\(minutes)").font(font(wide ? 76 : 46, .thin)).scopeNumber(minutes)
+            Text("\(minutes)").font(font(wide ? 76 : 46)).scopeNumber(minutes)
             Text("分").font(font(wide ? 23 : 17))
         }
         .accessibilityElement(children: .ignore)

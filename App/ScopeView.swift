@@ -103,10 +103,10 @@ struct ScopeRoot: View {
         TimelineView(.periodic(from: .now, by: 0.15)) { _ in
             VStack(alignment: .leading, spacing: 14) {
                 Label("認証失敗", systemImage: "exclamationmark.triangle")
-                    .font(.callout.weight(.semibold))
+                    .font(.callout.weight(.light))
                     .accessibilityAddTraits(.isHeader)
                 Text("終了機動部隊到着まであと\(session.failureSecondsRemaining())秒です。")
-                    .font(.system(.title3, design: .monospaced).weight(.medium))
+                    .font(.title3.weight(.light))
                     .monospacedDigit()
                     .accessibilityIdentifier("scope-failure-countdown")
             }
@@ -119,11 +119,11 @@ struct ScopeRoot: View {
             let progress = min(1, max(0, clock.date.timeIntervalSince(checkStart) / (reduced ? 0.1 : 2.8)))
             let stage = min(2, Int(progress * 3))
             VStack(alignment: .leading, spacing: 13) {
-                Text("SECURITY CLEARANCE").font(.system(.footnote, design: .monospaced).weight(.semibold)).tracking(2)
+                Text("SECURITY CLEARANCE").font(.footnote.weight(.light)).tracking(2)
                 // This sequence presents the successful local authentication; it does not grant any permissions.
                 ForEach(Array(["認証情報を確認", "セキュリティクリアランスを確認", "セッションを準備"].enumerated()), id: \.offset) { index, title in
                     HStack(spacing: 10) {
-                        Text(String(format: "%02d", index + 1)).font(.system(.caption, design: .monospaced))
+                        Text(String(format: "%02d", index + 1)).font(.caption)
                         Text(title).font(.subheadline)
                         Spacer(minLength: 8)
                         if index < stage { Image(systemName: "checkmark").accessibilityLabel("確認済み") }
@@ -157,7 +157,7 @@ struct ScopeRoot: View {
                         case .locked:
                             Text("警告：機密記録へのアクセスは、認可された開発者に限られます。不正なアクセスを検知した場合、終了処置を行います。")
                                 .font(.footnote).lineSpacing(3).foregroundStyle(Color(red: 0.86, green: 0.57, blue: 0.59))
-                            Text("ID").font(.callout.monospaced())
+                            Text("ID").font(.callout)
                             SecureField("", text: $user).accessibilityLabel("ID").scopeField()
                                 .disabled(!login.canEdit(checking: checking))
                                 #if os(iOS)
@@ -177,11 +177,11 @@ struct ScopeRoot: View {
                             let version = Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "—"
                             let build = Bundle.main.object(forInfoDictionaryKey:"CFBundleVersion") as? String ?? "—"
                             Text("Scope  v" + version + "  ·  Build " + build)
-                                .font(.caption.monospaced()).foregroundStyle(muted)
+                                .font(.caption).foregroundStyle(muted)
                                 .frame(maxWidth:.infinity,alignment:.center).padding(.top,6)
                                 .accessibilityIdentifier("scope-version")
                         case .checks: clearance
-                        case .accepted: Text("ACCEPTED").font(.largeTitle.monospaced().bold()).foregroundStyle(.red)
+                        case .accepted: Text("ACCEPTED").font(.largeTitle.weight(.light)).foregroundStyle(.red)
                         case .countdown: failureWarning
                         case .inside, .blackout: EmptyView()
                         }
@@ -198,6 +198,7 @@ struct ScopeRoot: View {
                     .onTapGesture { dismissLaunchMark() }
             }
         }.foregroundStyle(.white).tint(.white).buttonStyle(ScopeButton())
+        .fontWeight(.light)
         .animation(reduced ? nil : ScopeMotion.screen, value: session.phase == .inside)
         #if os(macOS)
         // WindowGroup can appear in the background before its first window is visible.
@@ -394,10 +395,10 @@ struct ScopeButton: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduced
     func makeBody(configuration: Configuration) -> some View {
         #if os(macOS)
-        let font = Font.system(size: 14, weight: primary ? .medium : .regular)
+        let font = Font.system(size: 14, weight: .light)
         let height: CGFloat = 46
         #else
-        let font = Font.callout.weight(primary ? .medium : .regular)
+        let font = Font.callout.weight(.light)
         let height: CGFloat = 44
         #endif
         configuration.label.font(font)
@@ -459,14 +460,13 @@ struct ScopeEditor: View {
     let placeholder: String
     @Binding var text: String
     var height: CGFloat = 148
-    var monospaced = false
+    var codeInput = false
     var autofocus = false
     var cursor: LogCursor? = nil
     private let editorPadding: CGFloat = 7
     private var editorFont: Font {
-        if monospaced { return .system(.body, design: .monospaced) }
         #if os(macOS)
-        return .system(size: 15, weight: .regular)
+        return .system(size: 15, weight: .light)
         #else
         return .body
         #endif
@@ -486,7 +486,7 @@ struct ScopeEditor: View {
                     .padding(.leading, editorPadding + 5).padding(.top, editorPadding + nativeTopInset)
                     .accessibilityHidden(true).allowsHitTesting(false)
             }
-            ScopeNativeEditor(composition: composition, text: $text, label: placeholder, monospaced: monospaced, autofocus: autofocus, cursor: cursor)
+            ScopeNativeEditor(composition: composition, text: $text, label: placeholder, codeInput: codeInput, autofocus: autofocus, cursor: cursor)
                 .padding(editorPadding)
         }
         .frame(height: height)
@@ -503,7 +503,7 @@ private struct ScopeNativeEditor: NSViewRepresentable {
     let composition: ScopeComposition
     @Binding var text: String
     let label: String
-    let monospaced: Bool
+    let codeInput: Bool
     let autofocus: Bool
     let cursor: LogCursor?
 
@@ -587,11 +587,11 @@ private struct ScopeNativeEditor: NSViewRepresentable {
         view.drawsBackground = false
         view.textColor = .white
         view.insertionPointColor = .white
-        let font: NSFont = monospaced ? .monospacedSystemFont(ofSize: 15, weight: .regular) : .systemFont(ofSize: 15)
+        let font: NSFont = .systemFont(ofSize: 15, weight: .light)
         view.font = font
         view.string = text
         let paragraph = NSMutableParagraphStyle()
-        paragraph.lineSpacing = monospaced ? 0 : 4
+        paragraph.lineSpacing = codeInput ? 0 : 4
         view.defaultParagraphStyle = paragraph
         view.typingAttributes = [.font: font, .foregroundColor: NSColor.white, .paragraphStyle: paragraph]
         view.setAccessibilityLabel(label)
@@ -621,15 +621,42 @@ private struct ScopeNativeEditor: NSViewRepresentable {
     }
 }
 #else
+private struct ReaderEscapeKey: EnvironmentKey {
+    static let defaultValue: (() -> Void)? = nil
+}
+
+private extension EnvironmentValues {
+    var readerEscape: (() -> Void)? {
+        get { self[ReaderEscapeKey.self] }
+        set { self[ReaderEscapeKey.self] = newValue }
+    }
+}
+
+@MainActor private func readerEscapeCommand(_ action: Selector) -> UIKeyCommand {
+    let key = UIKeyCommand(input: UIKeyCommand.inputEscape, modifierFlags: [], action: action)
+    key.wantsPriorityOverSystemBehavior = true
+    return key
+}
+
 private struct ScopeNativeEditor: UIViewRepresentable {
+    @Environment(\.readerEscape) private var readerEscape
     let composition: ScopeComposition
     @Binding var text: String
     let label: String
-    let monospaced: Bool
+    let codeInput: Bool
     let autofocus: Bool
     let cursor: LogCursor?
 
     final class Editor: UITextView {
+        var readerEscape: (() -> Void)?
+        override var keyCommands: [UIKeyCommand]? {
+            guard markedTextRange == nil, readerEscape != nil else { return super.keyCommands }
+            return [readerEscapeCommand(#selector(leaveReader(_:)))] + (super.keyCommands ?? [])
+        }
+        @objc private func leaveReader(_ sender: UIKeyCommand) {
+            guard markedTextRange == nil, isFirstResponder else { return }
+            readerEscape?()
+        }
         var initialFocus = false
         weak var cursor: LogCursor?
         var didCommit: (() -> Void)?
@@ -739,11 +766,10 @@ private struct ScopeNativeEditor: UIViewRepresentable {
         view.backgroundColor = .clear
         view.textColor = .white
         view.tintColor = .white
-        view.font = monospaced ? .monospacedSystemFont(ofSize: UIFont.preferredFont(forTextStyle: .body).pointSize, weight: .regular)
-                               : .preferredFont(forTextStyle: .body)
+        view.font = UIFontMetrics(forTextStyle: .body).scaledFont(for: .systemFont(ofSize: 17, weight: .light))
         view.adjustsFontForContentSizeCategory = true
         if cursor != nil { view.accessibilityIdentifier = "scope-daily-body" }
-        if monospaced || cursor != nil {
+        if codeInput || cursor != nil {
             view.smartInsertDeleteType = .no
             view.autocorrectionType = .no
             view.autocapitalizationType = .none
@@ -759,6 +785,7 @@ private struct ScopeNativeEditor: UIViewRepresentable {
         return view
     }
     func updateUIView(_ view: Editor, context: Context) {
+        view.readerEscape = readerEscape
         let c = context.coordinator
         c.binding = $text
         guard !view.replacing, view.markedTextRange == nil, !c.lastModel.utf8.elementsEqual(text.utf8) else { return }
@@ -918,9 +945,12 @@ struct ScopeWorkspace: View {
     @State private var actionSheet: NextActionRoute?
     @State private var todayKey = Self.dateKey(Date())
     @State private var logTarget: String?
-    @State private var journalRows: [LogHit] = []
+    @State private var journalRows: [JournalRow] = []
     @State private var expandedLog: String?
+    @State private var journalNotice: String?
     @State private var logSession: LogSession?
+    @Environment(\.dynamicTypeSize) private var textSize
+    @AccessibilityFocusState private var readingTitle: Bool
     @State private var previewLog = false
     @State private var logCursor = LogCursor()
     @State private var exportName = "Scope.md"
@@ -1080,13 +1110,14 @@ struct ScopeWorkspace: View {
         loadedDay = key; status = ""
     }
     private enum LogPosition: Equatable {
-        case top, journal, project, row(String)
-        var anchor: String {
+        case top, journal, project, row(String), reader
+        var anchor: String? {
             switch self {
             case .top: return "today-log"
             case .journal: return "journal-header"
             case .project: return "project-log"
             case .row(let id): return id
+            case .reader: return nil
             }
         }
     }
@@ -1127,6 +1158,13 @@ struct ScopeWorkspace: View {
     }
 
     private func openDate(_ string: String) {
+        guard closeLog(returnToOrigin:false) else { return }
+        let rows = journalRows.filter { $0.hit.date == string }
+        if rows.count > 1 {
+            utility = .day(string)
+            return
+        }
+        if let row = rows.first { openHit(row.hit); return }
         let format = DateFormatter()
         format.locale = Locale(identifier: "en_US_POSIX")
         format.dateFormat = "yyyy-MM-dd"
@@ -1141,7 +1179,7 @@ struct ScopeWorkspace: View {
         }
         let origin = logSession?.origin ?? section
         let project = logSession?.project ?? projectID
-        if position != .project { projectID = nil; section = .development }
+        if position != .project && position != .reader { projectID = nil; section = .development }
         logSession = LogSession(position: position, origin: origin, project: project)
         if case .row(let id) = position { expandedLog = id }
         else { expandedLog = nil }
@@ -1163,7 +1201,7 @@ struct ScopeWorkspace: View {
         if day != cleanedDay { day = cleanedDay }
         expandedItem = nil
         previewLog = false
-        if returnToOrigin {
+        if returnToOrigin && session.position != .reader {
             projectID = session.project
             section = session.origin == .log ? .development : session.origin
             logTarget = session.position.anchor
@@ -1246,7 +1284,7 @@ struct ScopeWorkspace: View {
     }
     private var backAction: (() -> Void)? {
         if logSession != nil { return { closeLog() } }
-        if section == .development && expandedLog != nil { return { expandedLog = nil } }
+        if expandedLog != nil { return { expandedLog = nil } }
         if projectID != nil && section != .home { return { section = .home } }
         if projectID != nil || section == .log { return { go(.development) } }
         return nil
@@ -1255,7 +1293,7 @@ struct ScopeWorkspace: View {
         Button("報告を取り込む",action:openReport)
         Button("登録した報告") { readingReports = true }
         Button("今日のログを書く") { go(.log) }.keyboardShortcut("3",modifiers:.command).disabled(!logsReady)
-        if logSession != nil || (expandedLog != nil && section == .development) {
+        if logSession != nil || expandedLog != nil || section == .development {
             Button("ログを検索") { beginLogSearch() }
         } else if section != .memo && section != .log {
             Button("メモを検索") { go(.memo); searching = true }.keyboardShortcut("f",modifiers:.command)
@@ -1355,12 +1393,21 @@ struct ScopeWorkspace: View {
         }
         #endif
     }
-    var body: some View {
+    private var workspaceSurface: some View {
         WorkspaceFrame(selected: section == .log || (section == .home && projectID != nil) ? .development : section,
-                       route: section, receipt:receipts.visible, back:backAction, go:go, memo:{ composing = true }) { compact in
+                       route: section, receipt:receipts.visible, back:backAction, go:go, memo:{ composing = true },
+                       readingLog: showingReader) { compact in
             workspacePage(compact)
                 .transition(ScopeMotion.panel(reduced: reduced, distance: 5))
         } tools: { workspaceTools }
+        #if os(iOS)
+        // Keep the original dashboard and its scroll offset alive under the reader.
+        .opacity(showingReader ? 0 : 1)
+        .disabled(showingReader)
+        .allowsHitTesting(!showingReader)
+        .accessibilityHidden(showingReader)
+        .overlay { if showingReader { logReader } }
+        #endif
         .task(id: receipts.visible?.id) {
             guard let receipt = receipts.visible else { return }
             if #available(macOS 14, iOS 17, *) {
@@ -1413,6 +1460,14 @@ struct ScopeWorkspace: View {
         }
         .onChange(of: planData) { _ in refreshProjects(); refreshJournal() }
         .onChange(of: saved) { _ in refreshProjects(); refreshJournal() }
+        .onChange(of: drafts) { _ in refreshJournal() }
+        .alert("開発ログ", isPresented: Binding(get: { journalNotice != nil }, set: { if !$0 { journalNotice = nil } })) {
+            Button("閉じる") {}
+        } message: { Text(journalNotice ?? "") }
+    }
+
+    var body: some View {
+        workspaceSurface
         .sheet(item: $planSheet) { route in
             PlanEditor(route: route, fields:dev.info[route.plan.identity] ?? [:]) { plan, launch in
                 guard route.snapshot == planData, route.day == Self.dateKey(Date()) else { throw LibraryIssue.stale }
@@ -1451,7 +1506,7 @@ struct ScopeWorkspace: View {
         .onChange(of: notebook.posts) { _ in refreshProjects() }
         .onAppear { refreshProjects() }
         #if os(macOS)
-        .font(.system(size: 15))
+        .font(.system(size: 15, weight: .light))
         #endif
         .task(id: notebook.ready) { if notebook.ready { startWorkspace() } }
         .alert("保存のお知らせ", isPresented: Binding(get: { notebook.problem != nil }, set: { if !$0 { notebook.problem = nil } })) {
@@ -1529,8 +1584,9 @@ struct ScopeWorkspace: View {
                 #endif
         }
         .fileExporter(isPresented: $exporting, document: document, contentType: MarkdownFile.markdown, defaultFilename: exportName) { result in
-            if case .failure = result { status = "書き出しを完了できませんでした。" }
+            if case .failure = result { journalNotice = "書き出しを完了できませんでした。" }
         }
+        .fontWeight(.light)
     }
     private var codeToggle: some View { Button("コード付きのみ") { codeOnly.toggle() }.buttonStyle(ScopeButton(primary: codeOnly)) }
     private var searchBox: some View {
@@ -1577,7 +1633,7 @@ struct ScopeWorkspace: View {
         #if os(macOS)
         HStack {
             VStack(alignment: .leading, spacing: 6) {
-                Text("LOCAL ARCHIVE").font(.caption.monospaced()).foregroundStyle(muted)
+                Text("LOCAL ARCHIVE").font(.caption).foregroundStyle(muted)
                 Text("メモ一覧").font(boardTitle)
                 Text("件名を選んで本文とコードを表示").font(.callout).foregroundStyle(muted)
             }
@@ -1595,8 +1651,8 @@ struct ScopeWorkspace: View {
             }
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("LOCAL ARCHIVE").font(.caption2.monospaced()).foregroundStyle(muted)
-                    Text("メモ一覧").font(.title3.weight(.medium)).accessibilityAddTraits(.isHeader)
+                    Text("LOCAL ARCHIVE").font(.caption2).foregroundStyle(muted)
+                    Text("メモ一覧").font(.title3.weight(.light)).accessibilityAddTraits(.isHeader)
                 }
                 Spacer(minLength: 6)
                 VStack(alignment: .trailing, spacing: 2) {
@@ -1634,10 +1690,10 @@ struct ScopeWorkspace: View {
             } label: {
                     HStack {
                         #if os(macOS)
-                        Text(String(format: "%02d", index + 1)).font(.caption.monospaced()).foregroundStyle(muted)
+                        Text(String(format: "%02d", index + 1)).font(.caption).foregroundStyle(muted)
                         #endif
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(name(p)).lineLimit(2).font(.body.weight(.medium))
+                            Text(name(p)).lineLimit(2).font(.body.weight(.light))
                             if let project = p.memo?.project, !project.isEmpty { Text(displayProject(project)).font(.caption).foregroundStyle(muted) }
                         }
                         Spacer()
@@ -1691,7 +1747,7 @@ struct ScopeWorkspace: View {
     private func noteText(_ p: Post) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("MEMO").font(.caption.monospaced()).foregroundStyle(muted)
+                Text("MEMO").font(.caption).foregroundStyle(muted)
                 Spacer()
                 if p.kind == .note {
                     memoTools(p)
@@ -1714,12 +1770,12 @@ struct ScopeWorkspace: View {
             let path = m.reference ?? ""
             VStack(alignment: .leading, spacing: 0) {
                 HStack { Text(path.isEmpty ? "参照コード" : path).fixedSize(horizontal: false, vertical: true); Spacer(); if let line = m.line { Text("L\(line)").foregroundStyle(.black).padding(3).background(.white, in: RoundedRectangle(cornerRadius: 4)) } }
-                    .font(.caption.monospaced()).padding(8)
+                    .font(.caption).padding(8)
                 Divider()
                 if let code = m.code {
                     ForEach(Array(code.components(separatedBy: "\n").enumerated()), id: \.offset) { offset, value in
                         HStack(alignment: .top, spacing: 8) { Text(String(offset + 1)).foregroundStyle(muted); Divider(); Text(value).textSelection(.enabled) }
-                            .font(.callout.monospaced()).padding(5).frame(maxWidth: .infinity, alignment: .leading)
+                            .font(.callout).padding(5).frame(maxWidth: .infinity, alignment: .leading)
                             .background(m.line == offset + 1 ? Color.white.opacity(0.13) : .clear)
                     }
                 }
@@ -1734,7 +1790,7 @@ struct ScopeWorkspace: View {
                 }.padding(7)
             }.background(ground, in: RoundedRectangle(cornerRadius: 12)).overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(rule))
         } else if let code = p.memo?.code, !code.isEmpty {
-            Text(code).font(.callout.monospaced()).textSelection(.enabled)
+            Text(code).font(.callout).textSelection(.enabled)
         } else { Text("ファイル参照は未登録です。").font(.caption).foregroundStyle(muted) }
     }
     @ViewBuilder private func refButtons(_ m: MemoFields, _ path: String) -> some View {
@@ -1805,13 +1861,32 @@ struct ScopeWorkspace: View {
         }
     }
 
+    private struct JournalRow: Identifiable {
+        let hit: LogHit
+        let title: String
+        var id: String { hit.id }
+
+        init(_ hit: LogHit, source: String) {
+            self.hit = hit
+            // Summaries can consist solely of a goal, references or a next step.
+            let fallback = hit.body.isEmpty ? hit.next : hit.body
+            let hasText = source.contains { !$0.isWhitespace }
+            let heading = LogJournal.title(hasText ? source : hit.next.isEmpty ? fallback : hit.next)
+            title = heading.isEmpty ? "無題のログ" : heading
+        }
+    }
+
     // Keep the list stable while editing: emptying a body momentarily must not
     // remove its row (or force parsing every other day on each keystroke).
     private func refreshJournal() {
         guard logSession == nil else { return }
-        journalRows = LogJournal.rows(history, library: library ?? ProjectLibrary())
+        let records = history
+        journalRows = LogJournal.rows(records, library: library ?? ProjectLibrary()).compactMap { hit in
+            hit.source(in: records).map { JournalRow(hit, source: $0) }
+        }
         if let expandedLog, !journalRows.contains(where: { $0.id == expandedLog }) {
             self.expandedLog = nil
+            journalNotice = "このログは一覧から削除されました。"
         }
     }
 
@@ -1842,22 +1917,27 @@ struct ScopeWorkspace: View {
         searchTag = tagFilter; onlyPending = false; query = ""; utility = .lookup
     }
 
+    private func logSearchButton(_ identifier: String, shortcut: Bool = true) -> some View {
+        Button { beginLogSearch() } label: {
+            Image(systemName:"magnifyingglass").frame(width:44,height:44).contentShape(Rectangle())
+        }.accessibilityLabel("ログを検索").accessibilityIdentifier(identifier)
+            .foregroundStyle(ice).buttonStyle(ScopePressStyle())
+            .keyboardShortcut(shortcut ? KeyboardShortcut("f",modifiers:.command) : nil)
+    }
+
     private var logDate: some View {
         HStack(spacing: 0) {
             Button { shiftDate(-1) } label: {
                 Image(systemName:"chevron.left").frame(width:44,height:44).contentShape(Rectangle())
             }.accessibilityLabel("前日").accessibilityIdentifier("log-previous-day")
-            DatePicker("日付", selection:Binding(get: { date }, set: { selectDate($0) }), displayedComponents:.date)
-                .labelsHidden().accessibilityLabel("日付")
+            ScopeDateField(title: "日付", selection: Binding(get: { date }, set: { selectDate($0) }))
+                .accessibilityIdentifier("log-editor-date")
             Button { shiftDate(1) } label: {
                 Image(systemName:"chevron.right").frame(width:44,height:44).contentShape(Rectangle())
             }.accessibilityLabel("翌日").accessibilityIdentifier("log-next-day")
             Spacer(minLength:0)
             #if os(macOS)
-            Button { beginLogSearch() } label: {
-                Image(systemName:"magnifyingglass").frame(width:44,height:44).contentShape(Rectangle())
-            }.accessibilityLabel("ログを検索").accessibilityIdentifier("log-editor-search")
-                .keyboardShortcut("f",modifiers:.command)
+            logSearchButton("log-editor-search")
             #endif
             if key != Self.dateKey(Date()) {
                 Button { selectDate(Date()) } label: { Text("今日").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }
@@ -1892,6 +1972,11 @@ struct ScopeWorkspace: View {
                 Text("閉じる").frame(minWidth:44,minHeight:44).contentShape(Rectangle())
             }.buttonStyle(ScopePressStyle()).accessibilityIdentifier("log-close")
                 .accessibilityHint("編集した内容を下書きに残します")
+                #if os(iOS)
+                .keyboardShortcut("w", modifiers: .command)
+                #else
+                .keyboardShortcut(.cancelAction)
+                #endif
             Spacer(minLength: 0)
             Button {
                 composition.finish()
@@ -1914,7 +1999,7 @@ struct ScopeWorkspace: View {
         if let dayWindow {
             DraftSwitcher(window: dayWindow) { id in
                 if checkpointLog() { openDay(selecting: id) }
-            }
+            }.id(dayWindow.key)
         }
         if !dayDraftIssue.isEmpty {
             Text(dayDraftIssue).font(.callout).foregroundStyle(ice)
@@ -2037,6 +2122,11 @@ struct ScopeWorkspace: View {
                     .accessibilityValue(extraSummary ? "展開中" : "折りたたみ中")
                 Spacer(minLength:0)
                 Text(logState).foregroundStyle(muted)
+                #if os(iOS)
+                if logSession?.position == .reader || logSession?.position == .project {
+                    logSearchButton("log-editor-search")
+                }
+                #endif
             }.font(.callout)
             editorMessages
             if extraSummary { editorExtras.transition(ScopeMotion.item(reduced:reduced)) }
@@ -2045,86 +2135,240 @@ struct ScopeWorkspace: View {
     }
 
     private func toggleLog(_ hit: LogHit) {
+        #if os(iOS)
+        openHit(hit)
+        #else
         guard closeLog(returnToOrigin: false) else { return }
+        guard hit.source(in:history) != nil else { return }
         withAnimation(reduced ? nil : ScopeMotion.disclosure) {
             expandedLog = expandedLog == hit.id ? nil : hit.id
         }
+        #endif
     }
 
     private func editLog(_ hit: LogHit) {
+        guard expandedLog == hit.id, logSession == nil, hit.source(in: history) != nil else { return }
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
         f.dateFormat = "yyyy-MM-dd"
-        guard let target = f.date(from:hit.date) else { return }
-        beginLog(target,position:.row(hit.id),item:hit.itemID)
+        guard let target = f.date(from:hit.date), Self.dateKey(target) == hit.date else { return }
+        #if os(iOS)
+        let position = LogPosition.reader
+        #else
+        let position: LogPosition = currentProject == nil ? .row(hit.id) : .project
+        #endif
+        beginLog(target,position:position,item:hit.itemID)
+        if logSession == nil && !status.isEmpty { journalNotice = status }
     }
 
-    private func journalRow(_ hit: LogHit) -> some View {
-        let open = expandedLog == hit.id
-        let source = hit.source(in: history)
-        let excerpt = LogJournal.excerpt(source?.isEmpty == false ? source ?? "" : hit.body)
+    private func journalRow(_ row: JournalRow) -> some View {
+        let hit = row.hit
+        #if os(macOS)
+        let open = expandedLog == row.id
+        #else
+        // The list behind the overlay must not resize while reading.
+        let open = false
+        #endif
         return VStack(alignment:.leading,spacing:0) {
             Button { toggleLog(hit) } label: {
                 HStack(spacing:10) {
-                    VStack(alignment:.leading,spacing:6) {
-                        HStack(spacing:9) {
-                            Text(verbatim:hit.date).monospacedDigit().fixedSize()
+                    VStack(alignment:.leading,spacing:5) {
+                        let metadata = textSize.isAccessibilitySize
+                            ? AnyLayout(VStackLayout(alignment:.leading, spacing:3))
+                            : AnyLayout(HStackLayout(spacing:10))
+                        metadata {
+                            Text(verbatim:hit.date).layoutPriority(1)
                             Text(verbatim:hit.tag).foregroundStyle(ice).lineLimit(1)
                             if drafts[hit.date] != nil { Text("下書き").foregroundStyle(ice) }
-                        }.font(.callout).foregroundStyle(muted)
-                        if !excerpt.isEmpty && !open {
-                            Text(verbatim:excerpt).font(.body.weight(.light)).lineLimit(2)
-                                .multilineTextAlignment(.leading)
-                        }
-                        if !open && !hit.next.isEmpty {
-                            Text("次　" + String(hit.next.prefix(120))).font(.callout).foregroundStyle(muted)
-                                .multilineTextAlignment(.leading).lineLimit(2)
+                        }.font(.footnote.weight(.light)).foregroundStyle(muted)
+                        if !open {
+                            Text(verbatim:row.title).font(boardBody)
+                                .lineLimit(textSize.isAccessibilitySize ? 2 : 1)
                         }
                     }
                     Spacer(minLength:0)
-                    Image(systemName:"chevron.down").font(.callout).foregroundStyle(ice)
+                    #if os(macOS)
+                    Image(systemName:"chevron.down").font(.callout.weight(.light)).foregroundStyle(ice)
                         .rotationEffect(.degrees(open ? 180 : 0)).accessibilityHidden(true)
-                }.padding(.vertical,14).frame(maxWidth:.infinity,minHeight:48,alignment:.leading)
+                    #endif
+                }.multilineTextAlignment(.leading)
+                    .padding(.vertical,13).frame(maxWidth:.infinity,minHeight:48,alignment:.leading)
                     .contentShape(Rectangle())
             }.buttonStyle(ScopePressStyle())
-                .accessibilityIdentifier("log-row-" + hit.id)
+                .accessibilityIdentifier("log-row-" + row.id)
+                #if os(macOS)
                 .accessibilityValue(open ? "展開中" : "折りたたみ中")
                 .accessibilityHint(open ? "このログを閉じます" : "ログ全文と操作を表示します")
-            if logSession?.position == .row(hit.id) { logEditor }
-            else if open, let source {
+                #else
+                .accessibilityHint("ログの全文を開きます")
+                #endif
+            #if os(macOS)
+            if logSession?.position == .row(row.id) { logEditor }
+            else if open, let source = hit.source(in: history) {
                 journalDetail(hit,source:source).transition(ScopeMotion.item(reduced:reduced))
             }
+            #endif
             Divider()
-        }.id(hit.id)
+        }.id(row.id)
     }
+
+    @ViewBuilder private func journalSourceActions(_ hit: LogHit) -> some View {
+        Button {
+            guard expandedLog == hit.id, let source = hit.source(in: history) else { return }
+            copyText(source)
+        } label: {
+            Label("原文コピー", systemImage:"doc.on.doc").frame(minWidth:44,minHeight:44).contentShape(Rectangle())
+        }.accessibilityIdentifier("log-copy")
+        Button {
+            guard expandedLog == hit.id, let source = hit.source(in: history) else { return }
+            exportName = hit.date + ".md"
+            document = MarkdownFile(source)
+            exporting = true
+        } label: {
+            Label("書き出し", systemImage:"square.and.arrow.up").frame(minWidth:44,minHeight:44).contentShape(Rectangle())
+        }.accessibilityLabel("Markdownで書き出し").accessibilityIdentifier("log-export")
+    }
+
+    @ViewBuilder private func journalDocument(_ hit: LogHit, source: String) -> some View {
+        if hit.itemID == nil, let goal = history[hit.date]?.goal, !goal.isEmpty {
+            Text(verbatim:"ゴール　" + goal).font(.callout.weight(.light)).foregroundStyle(muted)
+        }
+        if !source.isEmpty { LogMarkdownView(source:source) }
+        if !hit.next.isEmpty { Text(verbatim:"次の一手　" + hit.next).font(.body.weight(.light)).foregroundStyle(ice) }
+        if hit.itemID == nil, let refs = history[hit.date]?.refs, !refs.isEmpty {
+            Text(verbatim:"関連　" + refs).font(.callout.weight(.light)).foregroundStyle(muted)
+        }
+    }
+
+    #if os(macOS)
+    private var showingReader: Bool { false }
 
     private func journalDetail(_ hit:LogHit, source:String) -> some View {
         VStack(alignment:.leading,spacing:12) {
             HStack(spacing:16) {
                 Button { editLog(hit) } label: { Text("編集").frame(minWidth:44,minHeight:44).contentShape(Rectangle()) }
                     .accessibilityIdentifier("log-edit")
-                Button { copyText(source) } label: { Text("原文コピー").frame(minHeight:44).contentShape(Rectangle()) }
-                    .accessibilityIdentifier("log-copy")
-                Button {
-                    exportName = hit.date + ".md"
-                    document = MarkdownFile(source)
-                    exporting = true
-                } label: { Text("書き出し").frame(minHeight:44).contentShape(Rectangle()) }
-                    .accessibilityLabel("Markdownで書き出し").accessibilityIdentifier("log-export")
-            }.font(.callout).foregroundStyle(ice).buttonStyle(ScopePressStyle())
-            if hit.itemID == nil, let goal = history[hit.date]?.goal, !goal.isEmpty {
-                Text("ゴール　" + goal).font(.callout).foregroundStyle(muted)
-            }
-            if !source.isEmpty { LogMarkdownView(source:source) }
-            if !hit.next.isEmpty { Text("次の一手　" + hit.next).foregroundStyle(ice) }
-            if hit.itemID == nil, let refs = history[hit.date]?.refs, !refs.isEmpty {
-                Text("関連　" + refs).font(.callout).foregroundStyle(muted)
-            }
-            Button { toggleLog(hit); logTarget = hit.id } label: {
+                journalSourceActions(hit).labelStyle(.titleOnly)
+                logSearchButton("log-reader-search")
+            }.font(.callout.weight(.light)).foregroundStyle(ice).buttonStyle(ScopePressStyle())
+            journalDocument(hit, source:source)
+            Button { toggleLog(hit); logTarget = currentProject == nil ? hit.id : "project-log" } label: {
                 Label("閉じる",systemImage:"chevron.up").frame(minHeight:44).contentShape(Rectangle())
             }.buttonStyle(ScopePressStyle()).foregroundStyle(ice).accessibilityIdentifier("log-collapse")
+                .keyboardShortcut(.cancelAction)
         }.padding(.bottom,10)
     }
+    #else
+    private var showingReader: Bool {
+        logSession?.position == .reader || (expandedLog != nil && logSession == nil)
+    }
+
+    private func readerHeader(_ row: JournalRow) -> some View {
+        HStack(spacing:4) {
+            Button { expandedLog = nil } label: {
+                HStack(spacing:3) {
+                    Image(systemName:"chevron.left")
+                    if !textSize.isAccessibilitySize { Text("戻る") }
+                }.frame(minWidth:44,minHeight:44).contentShape(Rectangle())
+            }.accessibilityLabel("戻る").accessibilityIdentifier("log-reader-back")
+                .keyboardShortcut("[", modifiers: .command)
+            VStack(alignment:.leading,spacing:2) {
+                Text(verbatim:row.hit.date).font(.caption.weight(.light)).foregroundStyle(muted)
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                Text(verbatim:row.title).lineLimit(1).foregroundStyle(DevStyle.ink)
+                    .accessibilityIdentifier("log-reader-title").accessibilityAddTraits(.isHeader)
+                    .accessibilityFocused($readingTitle)
+            }.padding(.leading,6).frame(maxWidth:.infinity,alignment:.leading)
+            logSearchButton("log-reader-search")
+            Button { editLog(row.hit) } label: {
+                Group {
+                    if textSize.isAccessibilitySize { Image(systemName:"square.and.pencil") }
+                    else { Text("編集") }
+                }.frame(minWidth:44,minHeight:44).contentShape(Rectangle())
+            }.accessibilityLabel("編集").accessibilityIdentifier("log-edit")
+        }.font(.callout.weight(.light)).buttonStyle(ScopePressStyle()).foregroundStyle(ice)
+            .padding(.horizontal,12).padding(.vertical,6)
+    }
+
+    private func closeReader() {
+        if logSession != nil { closeLog() } else { expandedLog = nil }
+    }
+
+    // A read-only page has no text responder. Register Escape only while
+    // this reader owns the keyboard, never on the window or another tab.
+    private struct ReaderKeyboard: UIViewRepresentable {
+        let escape: () -> Void
+        final class Receiver: UIView {
+            var escape: (() -> Void)?
+            override var canBecomeFirstResponder: Bool { true }
+            override func didMoveToWindow() {
+                super.didMoveToWindow()
+                if window != nil { becomeFirstResponder() }
+            }
+            override var keyCommands: [UIKeyCommand]? {
+                [readerEscapeCommand(#selector(leaveReader(_:)))]
+            }
+            @objc private func leaveReader(_ sender: UIKeyCommand) {
+                if isFirstResponder { escape?() }
+            }
+        }
+        func makeUIView(context: Context) -> Receiver { Receiver() }
+        func updateUIView(_ view: Receiver, context: Context) { view.escape = escape }
+    }
+
+    private var canEscapeReader: Bool {
+        showingReader && !composition.pending && utility == nil && !exporting &&
+        journalNotice == nil && activity == nil && comparison == nil && !enteringTag && removeItem == nil
+    }
+
+    private func escapeReader() {
+        if canEscapeReader { closeReader() }
+    }
+
+    private var logReader: some View {
+        VStack(spacing:0) {
+            if logSession?.position == .reader {
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        logEditor.padding(16).frame(maxWidth:760)
+                    }.task(id:logTarget) { await revealLog(proxy, inReader:true) }
+                }
+            } else if let row = journalRows.first(where: { $0.id == expandedLog }),
+                      let source = row.hit.source(in: history) {
+                readerHeader(row)
+                DevStyle.line.frame(height:1)
+                ScrollView(.vertical) {
+                    VStack(alignment:.leading,spacing:14) {
+                        HStack(spacing:4) {
+                            Text(verbatim:row.hit.tag + (drafts[row.hit.date] == nil ? "" : " · 下書き"))
+                                .font(.footnote.weight(.light)).foregroundStyle(ice)
+                            Spacer(minLength:0)
+                            journalSourceActions(row.hit).labelStyle(.iconOnly).foregroundStyle(ice)
+                                .buttonStyle(ScopePressStyle())
+                        }
+                        journalDocument(row.hit, source:source)
+                    }.frame(maxWidth:760,alignment:.leading)
+                        .padding(.horizontal,20).padding(.top,4).padding(.bottom,36)
+                        .frame(maxWidth:.infinity)
+                }.accessibilityIdentifier("log-reader-scroll")
+                    .id(row.id)
+                    .task(id:row.id) { readingTitle = true }
+            }
+        }.frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.top)
+            .background(ground.ignoresSafeArea())
+            .foregroundStyle(DevStyle.ink).buttonStyle(ScopeButton())
+            .accessibilityAddTraits(.isModal)
+            .accessibilityAction(.escape, closeReader)
+            .environment(\.readerEscape, canEscapeReader ? escapeReader : nil)
+            .background {
+                if canEscapeReader && (logSession == nil || previewLog) {
+                    ReaderKeyboard(escape: escapeReader)
+                        .allowsHitTesting(false).accessibilityHidden(true)
+                }
+            }
+            .transition(ScopeMotion.panel(reduced:reduced))
+    }
+    #endif
 
     private var journalList: some View {
         VStack(alignment:.leading,spacing:0) {
@@ -2140,10 +2384,11 @@ struct ScopeWorkspace: View {
                 }.buttonStyle(ScopePressStyle()).accessibilityAddTraits(.isHeader)
                     .accessibilityValue(logsExpanded ? "展開中" : "折りたたみ中")
                 Spacer(minLength:0)
-                Button { beginLogSearch() } label: {
-                    Image(systemName:"magnifyingglass").frame(width:44,height:44).contentShape(Rectangle())
-                }.accessibilityLabel("ログを検索").accessibilityIdentifier("log-search")
-                    .foregroundStyle(ice).buttonStyle(ScopePressStyle())
+                #if os(iOS)
+                logSearchButton("log-search", shortcut: !showingReader)
+                #else
+                logSearchButton("log-search", shortcut: logSession == nil && expandedLog == nil)
+                #endif
                 Button { utility = .calendar } label: {
                     Image(systemName:"calendar").frame(width:44,height:44).contentShape(Rectangle())
                 }.accessibilityLabel("カレンダー").foregroundStyle(ice).buttonStyle(ScopePressStyle())
@@ -2160,7 +2405,7 @@ struct ScopeWorkspace: View {
                 if journalRows.isEmpty && logSession == nil {
                     Text("保存したログがここに並びます。").foregroundStyle(muted).padding(.vertical,12)
                 }
-                LazyVStack(alignment:.leading,spacing:0) {
+                VStack(alignment:.leading,spacing:0) {
                     ForEach(journalRows) { row in journalRow(row) }
                 }
             }
@@ -2288,7 +2533,7 @@ private struct ScopeMemoEdit: View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    Text("メモを編集").font(.body.weight(.medium))
+                    Text("メモを編集").font(.body.weight(.light))
                     Spacer()
                     Button("キャンセル") { composition.finish(); if changed { confirmDiscard = true } else { dismiss() } }
                         .disabled(saving)
@@ -2326,7 +2571,7 @@ private struct ScopeMemoEdit: View {
                                 #if os(iOS)
                                 .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL)
                                 #endif
-                            ScopeEditor(composition: composition, placeholder: "コード片（任意）", text: $inputs.code, height: 132, monospaced: true)
+                            ScopeEditor(composition: composition, placeholder: "コード片（任意）", text: $inputs.code, height: 132, codeInput: true)
                         }.padding(.top, 10)
                     }.accessibilityIdentifier("scope-edit-reference")
                     Divider().padding(.top, 8)
@@ -2564,7 +2809,7 @@ struct ScopeComposer: View {
         ScrollView { VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
-                    Text("新規メモ").font(.body.weight(.medium))
+                    Text("新規メモ").font(.body.weight(.light))
                     Spacer()
                     Button("閉じる", action: {
                         guard !busy else { return }
@@ -2647,7 +2892,7 @@ struct ScopeComposer: View {
                 #if os(iOS)
                 .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL)
                 #endif
-            ScopeEditor(composition: composition, placeholder: "コード片（任意）", text: $code, height: 116, monospaced: true)
+            ScopeEditor(composition: composition, placeholder: "コード片（任意）", text: $code, height: 116, codeInput: true)
             if githubDiffAPI != nil {
                 Button(fetchingDiff ? "取得中…" : "GitHubの公開差分を取得") { Task { await fetchGitHubDiff() } }
                     .disabled(fetchingDiff || !code.isEmpty)
@@ -2672,7 +2917,7 @@ struct ScopeComposer: View {
         .sheet(isPresented: $choose) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("分類").font(.body.weight(.medium))
+                    Text("分類").font(.body.weight(.light))
                     HStack {
                         TextField("新しい分類名", text: $newCategory).scopeField().onSubmit(addCategory)
                         Button("追加") { addCategory() }.disabled(newCategory.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -2700,14 +2945,14 @@ private extension ScopeWorkspace {
     #if os(macOS)
     var boardTitle: Font { .system(size: 30, weight: .light) }
     var boardHeading: Font { .system(size: 20, weight: .light) }
-    var boardBody: Font { .system(size: 16, weight: .regular) }
-    var boardCaption: Font { .system(size: 13, design: .monospaced) }
+    var boardBody: Font { .system(size: 16, weight: .light) }
+    var boardCaption: Font { .system(size: 13, weight: .light) }
     var boardAction: Font { .system(size: 23, weight: .light) }
     #else
     var boardTitle: Font { .title2.weight(.light) }
     var boardHeading: Font { .title3.weight(.light) }
-    var boardBody: Font { .body.weight(.regular) }
-    var boardCaption: Font { .caption.monospaced() }
+    var boardBody: Font { .body.weight(.light) }
+    var boardCaption: Font { .caption.weight(.light) }
     var boardAction: Font { .title3.weight(.light) }
     #endif
 
@@ -2725,6 +2970,7 @@ private extension ScopeWorkspace {
     }
     func choose(_ item: ProjectOverview) {
         guard closeLog(returnToOrigin:false) else { return }
+        expandedLog = nil
         if projectID != item.id { ScopeMotion.feedback() }
         projectID = item.id
         section = .home
@@ -2736,7 +2982,7 @@ private extension ScopeWorkspace {
                 Text(title).lineSpacing(2).lineLimit(2)
                 Spacer(minLength: 0)
             }
-            .font(.system(size: 15, weight: .regular))
+            .font(.system(size: 15, weight: .light))
             .padding(.horizontal, 12).frame(minHeight: 42)
             .foregroundStyle(active ? ice : Color.white)
             .background(active ? Color(white: 0.15) : .clear, in: RoundedRectangle(cornerRadius: 6))
@@ -2746,6 +2992,7 @@ private extension ScopeWorkspace {
     }
     func showMemo(_ post: Post) {
         guard closeLog(returnToOrigin:false) else { return }
+        expandedLog = nil
         search = ""; category = nil; codeOnly = false; sameRef = nil; project = ""
         selected = post.id; scrollTarget = post.id; section = .memo
     }
@@ -2753,20 +3000,16 @@ private extension ScopeWorkspace {
         beginLog(Date(), position: .top)
     }
     func showLog(_ item: ProjectOverview, entry: ProjectOverview.Entry?) {
-        let format = DateFormatter()
-        format.locale = Locale(identifier: "en_US_POSIX")
-        format.dateFormat = "yyyy-MM-dd"
         if let entry {
-            guard let target = format.date(from: entry.date) else { return }
-            beginLog(target, position: .project, item: entry.item.id)
+            openHit(entry.hit)
         } else {
             beginLog(Date(), position: .project, tag: item.name)
         }
     }
-    @MainActor func revealLog(_ proxy: ScrollViewProxy) async {
-        guard let id = logTarget else { return }
+    @MainActor func revealLog(_ proxy: ScrollViewProxy, inReader: Bool = false) async {
+        guard let id = logTarget, inReader == (logSession?.position == .reader) else { return }
         await Task.yield()
-        guard !Task.isCancelled else { return }
+        guard !Task.isCancelled, id == logTarget, inReader == (logSession?.position == .reader) else { return }
         proxy.scrollTo(id, anchor: .top)
         logTarget = nil
     }
@@ -2782,6 +3025,13 @@ private extension ScopeWorkspace {
                     if let item = currentProject {
                         projectHeader(item).id("project-log")
                         if logSession?.position == .project { logEditor }
+                        #if os(macOS)
+                        if let row = journalRows.first(where: { $0.id == expandedLog }),
+                           let source = row.hit.source(in: history) {
+                            Text(row.hit.date + "　" + row.title).font(boardBody)
+                            journalDetail(row.hit, source:source).id(row.id)
+                        }
+                        #endif
                         if let plan = item.plan {
                             CasePanel(name:item.name,details:dev.cases[plan.identity],revisions:dev.caseHistory?[plan.identity] ?? []) { old, updated in
                                 guard library?.plan(plan.id) == plan else { throw DevArchive.Issue.stale }
@@ -2897,7 +3147,7 @@ private extension ScopeWorkspace {
         let item = todayProject
         return VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("今日のタスク").font(.callout.weight(.medium)).foregroundStyle(muted)
+                Text("今日のタスク").font(.callout.weight(.light)).foregroundStyle(muted)
                 Spacer()
                 Button("順番") { utility = .taskOrder }.buttonStyle(ScopePressStyle()).foregroundStyle(ice)
                     .accessibilityLabel("今日のタスクの順番を変更")
@@ -2972,7 +3222,7 @@ private extension ScopeWorkspace {
         let logs = (dev.reports ?? []).filter { $0.project == key }.reversed().flatMap(\.selected).filter { $0.kind == .development }
         if !logs.isEmpty {
             VStack(alignment:.leading,spacing:10) {
-                Text("報告から登録した開発ログ").font(.headline)
+                Text("報告から登録した開発ログ").font(.headline.weight(.light))
                 ForEach(logs.prefix(4)) { log in Text(log.value).textSelection(.enabled) }
                 Button("すべての報告と原文") { readingReports = true }.foregroundStyle(ice)
             }
@@ -3066,7 +3316,7 @@ private extension ScopeWorkspace {
                     .buttonStyle(ScopePressStyle()).foregroundStyle(ice).padding(.vertical, 10)
             }
             ForEach(item.entries.prefix(5)) { entry in
-                line(title: entry.item.preview, date: stamp(entry.date)) { showLog(item, entry: entry) }
+                line(title: LogJournal.title(entry.item.preview), date: stamp(entry.date)) { showLog(item, entry: entry) }
             }
         }.frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -3117,7 +3367,7 @@ private struct NextActionEditor: View {
                     .keyboardShortcut(.defaultAction)
                     .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
-            Text("次の一手を編集").font(.title2.weight(.medium))
+            Text("次の一手を編集").font(.title2.weight(.light))
             Text(route.plan.name).font(.callout).foregroundStyle(muted)
             TextField("次にやること", text: $title, axis: .vertical)
                 .focused($focused).scopeField().accessibilityIdentifier("scope-next-action-field")
@@ -3329,7 +3579,7 @@ private struct PlanEditor: View {
     }
     private var steps: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("やること").font(.body.weight(.medium))
+            Text("やること").font(.body.weight(.light))
             Text("未完了の先頭を「次の一手」に表示します。空欄は保存されません。")
                 .font(.caption).foregroundStyle(muted).fixedSize(horizontal: false, vertical: true)
             ForEach($plan.steps) { $step in
@@ -3383,7 +3633,7 @@ private struct PlanEditor: View {
             Divider()
             ScrollView {
                 VStack(alignment: .leading, spacing: 17) {
-                    Text(route.original == nil ? "新規プロジェクト" : "プロジェクト設定").font(.title2.weight(.medium))
+                    Text(route.original == nil ? "新規プロジェクト" : "プロジェクト設定").font(.title2.weight(.light))
                     TextField("プロジェクト名", text: $plan.name).scopeField()
                     planningFields
                     TextField("目標（任意）", text: $plan.goal, axis: .vertical).scopeField()
@@ -3420,7 +3670,7 @@ private enum LibraryIssue: LocalizedError {
     var errorDescription: String? { "別の操作で計画が変わりました。変更を控え、開き直してください。" }
 }
 private enum ArchiveUtility: Identifiable {
-    case trash, order, taskOrder, calendar, templates, lookup, timeline(String)
+    case trash, order, taskOrder, calendar, day(String), templates, lookup, timeline(String)
     var id: String { String(describing: self) }
 }
 private extension PlanEditor {
@@ -3429,13 +3679,12 @@ private extension PlanEditor {
             Toggle(title, isOn: Binding(get: { plan[keyPath:path] != nil }, set: {
                 plan[keyPath:path] = $0 ? ScopeWorkspace.dateKey(Date()) : nil
             }))
-            if let value = plan[keyPath:path] {
-                DatePicker(title, selection: Binding(get: {
+            if plan[keyPath:path] != nil {
+                ScopeDateField(title: title, selection: Binding(get: {
                     let f = DateFormatter()
                     f.locale = Locale(identifier:"en_US_POSIX"); f.dateFormat = "yyyy-MM-dd"
-                    return f.date(from: value) ?? Date()
-                }, set: { plan[keyPath:path] = ScopeWorkspace.dateKey($0) }), displayedComponents: .date)
-                .labelsHidden().accessibilityLabel(title)
+                    return plan[keyPath:path].flatMap { f.date(from: $0) } ?? Date()
+                }, set: { plan[keyPath:path] = ScopeWorkspace.dateKey($0) }))
             }
         }
     }
@@ -3557,7 +3806,7 @@ private extension ScopeWorkspace {
             item.plan.flatMap { dev.cases[$0.identity]?.activity } == kind
         }
         if !list.isEmpty {
-            Text(kind?.rawValue ?? "未分類・以前の記録").font(.callout.weight(.medium)).foregroundStyle(ice)
+            Text(kind?.rawValue ?? "未分類・以前の記録").font(.callout.weight(.light)).foregroundStyle(ice)
                 .padding(.top,22).padding(.bottom,6).accessibilityAddTraits(.isHeader)
             ForEach(list) { item in projectLine(item) }
         }
@@ -3744,7 +3993,7 @@ private extension ScopeWorkspace {
     @ViewBuilder func utilityView(_ tool: ArchiveUtility) -> some View {
         VStack(spacing:0) {
             HStack {
-                Text(tool.title).font(.body.weight(.medium))
+                Text(tool.title).font(.body.weight(.light))
                 Spacer()
                 Button("閉じる") { utility = nil }
             }.padding(14)
@@ -3768,6 +4017,15 @@ private extension ScopeWorkspace {
                     case .calendar:
                         DayPicker(initial:date, days:history) { selected in
                             utility = nil; tagFilter = nil; openDate(selected)
+                        }
+                    case .day(let date):
+                        ForEach(journalRows.filter { $0.hit.date == date }) { row in
+                            Button { openHit(row.hit) } label: {
+                                VStack(alignment:.leading,spacing:5) {
+                                    Text(verbatim:row.hit.tag).font(boardCaption).foregroundStyle(ice)
+                                    Text(verbatim:row.title).font(boardBody)
+                                }.frame(maxWidth:.infinity,minHeight:44,alignment:.leading).contentShape(Rectangle())
+                            }.buttonStyle(ScopePressStyle())
                         }
                     case .templates:
                         TemplateForm(templates:localTools.templates) { list in
@@ -3839,7 +4097,7 @@ private extension ScopeWorkspace {
         }
         Button("日付順に戻す") { updateTools { $0.order = [] } }
         Divider()
-        Text("アーカイブ").font(.body.weight(.medium))
+        Text("アーカイブ").font(.body.weight(.light))
         ForEach(projects.filter { $0.plan?.status == .archived }) { item in
             Button(item.name) { utility = nil; choose(item) }
         }
@@ -3851,6 +4109,7 @@ private extension ArchiveUtility {
         switch self {
         case .lookup: return "ログを検索"
         case .calendar: return "ログのカレンダー"
+        case .day(let date): return date
         case .order: return "並べ替え・アーカイブ"
         case .taskOrder: return "今日のタスクの順番"
         case .templates: return "ログのテンプレート"
@@ -3869,7 +4128,7 @@ private struct DayPicker: View {
         Button(days[key] == nil ? key+" に書く" : key+" を開く") { select(key) }
             .buttonStyle(ScopeButton(primary:true))
         Divider()
-        Text("記録のある日").font(.body.weight(.medium))
+        Text("記録のある日").font(.body.weight(.light))
         ForEach(days.keys.sorted(by:>),id:\.self) { date in
             Button { select(date) } label: {
                 HStack {
@@ -3933,7 +4192,7 @@ private struct LogComparisonView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Text("ログの比較").font(.title2.weight(.medium))
+                Text("ログの比較").font(.title2.weight(.light))
                 Spacer()
                 Button("戻る") { dismiss() }
             }
@@ -3980,9 +4239,9 @@ private struct DayActivityView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 VStack(alignment: .leading, spacing: 5) {
-                    Text(activity.date).font(.caption.monospaced()).foregroundStyle(muted)
+                    Text(activity.date).font(.caption).foregroundStyle(muted)
                     Text(activity.date == ScopeWorkspace.dateKey(Date()) ? "今日の開発" : "この日の開発")
-                        .font(.title2.weight(.medium)).accessibilityAddTraits(.isHeader)
+                        .font(.title2.weight(.light)).accessibilityAddTraits(.isHeader)
                 }
                 Spacer()
                 Button("閉じる") { dismiss() }
@@ -4001,7 +4260,7 @@ private struct DayActivityView: View {
                             .font(.callout).foregroundStyle(muted).lineSpacing(3)
                     }
                     ForEach(activity.projects, id: \.self) { project in
-                        Text(project ?? "未所属").font(.body.weight(.medium)).foregroundStyle(ice).padding(.top, 10)
+                        Text(project ?? "未所属").font(.body.weight(.light)).foregroundStyle(ice).padding(.top, 10)
                         ForEach(activity.rows.filter { $0.project == project }) { row in
                             activityRow(row)
                             Divider()
@@ -4085,12 +4344,21 @@ private extension ScopeWorkspace {
     func openHit(_ hit: LogHit) {
         guard closeLog(returnToOrigin:false) else { return }
         utility = nil
-        guard hit.source(in:history) != nil else { status = "記録が変わりました。検索し直してください。"; return }
+        guard journalRows.contains(where: { $0.id == hit.id }), hit.source(in:history) != nil else {
+            journalNotice = "記録が変わりました。更新した一覧から選び直してください。"
+            return
+        }
+        expandedLog = hit.id
+        #if os(macOS)
+        if currentProject?.entries.contains(where: { $0.id == hit.id }) == true {
+            logTarget = "project-log"
+            return
+        }
         projectID = nil
         section = .development
         logsExpanded = true
-        expandedLog = hit.id
         logTarget = hit.id
+        #endif
     }
     @ViewBuilder var lookup: some View {
         let done = completedActions
@@ -4142,7 +4410,7 @@ private extension ScopeWorkspace {
             ForEach(group.events) { event in
                 switch event {
                 case .log(let entry):
-                    eventRow("開発ログ","chevron.left.forwardslash.chevron.right",entry.item.preview) {
+                    eventRow("開発ログ","chevron.left.forwardslash.chevron.right",LogJournal.title(entry.item.preview)) {
                         utility = nil; showLog(item,entry:entry)
                     }
                 case .memo(let post):

@@ -12,7 +12,7 @@ struct CasePanel:View {
     @ViewBuilder private func line(_ title:String,_ content:String) -> some View {
         VStack(alignment:.leading,spacing:5) {
             Text(title).font(.caption).foregroundStyle(DevStyle.muted)
-            Text(content.isEmpty ? "未設定" : content).font(.body.weight(.regular))
+            Text(content.isEmpty ? "未設定" : content).font(.body.weight(.light))
                 .foregroundStyle(content.isEmpty ? DevStyle.muted : DevStyle.ink)
                 .fixedSize(horizontal:false,vertical:true).textSelection(.enabled)
                 .contentTransition(reduced ? .identity : .opacity)
