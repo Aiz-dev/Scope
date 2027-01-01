@@ -120,11 +120,20 @@ struct LearningEntry: Identifiable, Codable, Equatable {
         // the more precise support classification separately when needed.
         private var baseLevel: Level = .unknown
         private var support: Level?
-        var note: String
-        enum CodingKeys: String, CodingKey { case baseLevel = "level", support, note, result }
+        // A remote confirmation belongs only to that exact assessment. Editing
+        // the score or level cannot reuse an old local note as fresh evidence.
+        private var syncedPersonal: Bool?
+        fileprivate mutating func invalidateConfirmation() {
+            if syncedPersonal != nil { syncedPersonal = false }
+        }
+        var note: String {
+            didSet { if note != oldValue { syncedPersonal = nil } }
+        }
+        enum CodingKeys: String, CodingKey { case baseLevel = "level", support, note, result, syncedPersonal }
         var level: Level {
             get { support ?? baseLevel }
             set {
+                if newValue != level { invalidateConfirmation() }
                 switch newValue {
                 case .assisted, .reference: baseLevel = .hinted; support = newValue
                 case .untested: baseLevel = .unknown; support = newValue
@@ -139,7 +148,16 @@ struct LearningEntry: Identifiable, Codable, Equatable {
         }
 
         // Previous records have no explicit score. Do not infer a mark.
-        var result: Result?
+        var result: Result? {
+            didSet { if result != oldValue { invalidateConfirmation() } }
+        }
+
+        mutating func receive(level: Level, result: Result?, personal: Bool) {
+            guard self.level != level || self.result != result || self.personal != personal else { return }
+            self.level = level
+            self.result = result
+            syncedPersonal = personal
+        }
         var passed: Bool { result == .correct && personal }
 
         // Use the same disqualifiers for direct edits and report drafts.
@@ -163,7 +181,9 @@ struct LearningEntry: Identifiable, Codable, Equatable {
         // Credit requires an explicit choice plus the learner's concrete work.
         // A contradictory attribution or a bare test result needs another review.
         var personal: Bool {
-            guard level == .independent, Self.qualification(in: note) == nil else { return false }
+            guard level == .independent else { return false }
+            if let syncedPersonal { return syncedPersonal }
+            guard Self.qualification(in: note) == nil else { return false }
             let text = note.lowercased().filter { !$0.isWhitespace && !$0.isPunctuation }
             guard text.contains(where: \.isLetter) else { return false }
             let conflicts = [
@@ -188,7 +208,16 @@ struct LearningEntry: Identifiable, Codable, Equatable {
     var id = UUID()
     var revises: UUID?
     var theme = ""
-    var unitID = ""
+    var unitID = "" {
+        didSet {
+            guard oldValue != unitID else { return }
+            understanding.invalidateConfirmation()
+            reading.invalidateConfirmation()
+            implementation.invalidateConfirmation()
+            judgment.invalidateConfirmation()
+            retention.invalidateConfirmation()
+        }
+    }
     var chapter: Int?
     var material = ""
     var practice = ""

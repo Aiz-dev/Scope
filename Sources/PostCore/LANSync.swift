@@ -59,11 +59,22 @@ struct RequestExchange {
         case managedPlans(Int)
         case managedPlan(String, Int)
         case putPlan(ProjectPlan)
+        case development(DevSyncSnapshot)
+        case confirmTasks(DevTaskReceipt)
+
+        var supportsParts: Bool {
+            switch self {
+            case .development, .confirmTasks: return true
+            default: return false
+            }
+        }
     }
 
     enum MemoReply: Codable {
         case inventory([UUID])
-        case versions([MemoStamp])
+        // Optional keyed value keeps the original "_0" array readable by Build 36.
+        case versions([MemoStamp], developmentVersion: Int? = nil)
+        case development(DevSyncSnapshot, changes: Int, conflicts: Int, needsReceipt: Bool)
         case conflict
         case memo(SharedMemo?)
         case days([String:String])
@@ -80,10 +91,54 @@ struct RequestExchange {
         let server = try open(try await wire.read(), step: "hello", context: client)
         guard server.count == 32 else { throw LANError.invalid }
         let session = client + server
-        let request = try seal(JSONEncoder().encode(command), step: "memo-request-v1", context: session)
-        guard request.count <= LANChannel.frameLimit else { throw LANError.memoTooLarge }
-        try await wire.write(request)
-        return try JSONDecoder().decode(MemoReply.self, from: open(try await wire.read(), step: "memo-reply-v1", context: session))
+        let body = try JSONEncoder().encode(command)
+        if command.supportsParts {
+            try await sendDevelopment(body, step: "memo-request-v1", session: session, wire: wire)
+        } else {
+            let request = try seal(body, step: "memo-request-v1", context: session)
+            guard request.count <= LANChannel.frameLimit else { throw LANError.memoTooLarge }
+            try await wire.write(request)
+        }
+        var reply = try open(try await wire.read(), step: "memo-reply-v1", context: session)
+        if command.supportsParts {
+            reply = try await developmentBody(reply, step: "memo-reply-v1", session: session, wire: wire)
+        }
+        return try JSONDecoder().decode(MemoReply.self, from: reply)
+    }
+
+    // Histories may exceed the existing single-frame limit. Keep the transport
+    // bound intact and authenticate the length, direction and position of each
+    // part. Nothing is decoded or applied until every part has been received.
+    private static let partSize = LANChannel.frameLimit - 64
+    private static let developmentLimit = 16 * 1024 * 1024
+    private struct Parts: Codable { let developmentBytes: Int }
+
+    private func sendDevelopment(_ body: Data, step: String, session: Data, wire: SyncChannel) async throws {
+        guard body.count <= Self.developmentLimit else { throw LANError.memoTooLarge }
+        if body.count <= Self.partSize {
+            try await wire.write(seal(body, step: step, context: session))
+            return
+        }
+        let header = try JSONEncoder().encode(Parts(developmentBytes: body.count))
+        try await wire.write(seal(header, step: step, context: session))
+        for start in stride(from: 0, to: body.count, by: Self.partSize) {
+            let part = body.subdata(in: start..<min(start + Self.partSize, body.count))
+            try await wire.write(seal(part, step: "\(step)/development/\(body.count)/\(start)", context: session))
+        }
+    }
+
+    private func developmentBody(_ first: Data, step: String, session: Data, wire: SyncChannel) async throws -> Data {
+        guard let header = try? JSONDecoder().decode(Parts.self, from: first) else { return first }
+        let total = header.developmentBytes
+        guard total > Self.partSize, total <= Self.developmentLimit else { throw LANError.invalid }
+        var data = Data()
+        while data.count < total {
+            let position = "\(step)/development/\(total)/\(data.count)"
+            let part = try open(try await wire.read(), step: position, context: session)
+            guard part.count == min(total - data.count, Self.partSize) else { throw LANError.invalid }
+            data.append(part)
+        }
+        return data
     }
 
     func fetch(_ id: UUID, over wire: SyncChannel) async throws -> Reply {
@@ -163,13 +218,30 @@ struct RequestExchange {
         let session = client + server
         let packet = try await wire.read()
         if let payload = try? open(packet, step: "memo-request-v1", context: session) {
-            let command = try JSONDecoder().decode(MemoCommand.self, from: payload)
+            let body = try await developmentBody(payload, step: "memo-request-v1", session: session, wire: wire)
+            let command = try JSONDecoder().decode(MemoCommand.self, from: body)
+            if body.count != payload.count {
+                guard command.supportsParts else { throw LANError.invalid }
+            }
             let reply: MemoReply
             switch command {
             case .inventory:
                 reply = .inventory(await store.sharedMemos().map(\.id))
             case .versions:
-                reply = .versions(await store.sharedMemos().map { MemoStamp(id: $0.id, revision: $0.revision) })
+                let stamps = await store.sharedMemos().map { MemoStamp(id: $0.id, revision: $0.revision) }
+                reply = .versions(stamps, developmentVersion: store.projectKey == nil ? nil : 1)
+            case .confirmTasks(let receipt):
+                do {
+                    try await PlanArchive.confirmTasks(store, receipt: receipt)
+                    reply = .stored(true)
+                } catch ManagementStore.Issue.overlap { reply = .conflict }
+            case .development(let incoming):
+                do {
+                    let received = try await PlanArchive.development(store, receiving: incoming)
+                    reply = .development(received.snapshot, changes: received.changes,
+                                         conflicts: received.conflicts, needsReceipt: received.needsReceipt)
+                } catch ManagementStore.Issue.overlap { reply = .conflict }
+                  catch StoreError.invalidTransition { reply = .conflict }
             case .get(let id):
                 reply = .memo(await store.sharedMemos().first(where: { $0.id == id }))
             case .plans:
@@ -211,7 +283,12 @@ struct RequestExchange {
                     await SyncProof.received(store.projectKey, SyncProof.memo(memo.id), nil, conflict:true)
                 }
             }
-            let data = try seal(JSONEncoder().encode(reply), step: "memo-reply-v1", context: session)
+            let response = try JSONEncoder().encode(reply)
+            if case .development = reply, response.count <= Self.developmentLimit {
+                try await sendDevelopment(response, step: "memo-reply-v1", session: session, wire: wire)
+                return
+            }
+            let data = try seal(response, step: "memo-reply-v1", context: session)
             if data.count > LANChannel.frameLimit {
                 try await wire.write(seal(JSONEncoder().encode(MemoReply.tooLarge), step: "memo-reply-v1", context: session))
             } else {
@@ -330,6 +407,11 @@ enum LANSync {
         var plansSent = 0
         var plansReceived = 0
         var planConflicts: [String] = []
+        var developmentSent = 0
+        var developmentReceived = 0
+        var developmentConflicts = 0
+        var developmentUnavailable = false
+        var developmentTooLarge = false
     }
 
     static func syncMemos(_ store: PostStore, address: String, port: UInt16, key: PairingKey,
@@ -353,7 +435,7 @@ enum LANSync {
         let byID = Dictionary(uniqueKeysWithValues: local.map { ($0.id, $0) })
         let inventory = try await run(.versions)
         if case .tooLarge = inventory { throw LANError.memoTooLarge }
-        guard case .versions(let remote) = inventory else { throw LANError.invalid }
+        guard case .versions(let remote, let developmentVersion) = inventory else { throw LANError.invalid }
         let remoteIDs = Set(remote.map(\.id))
         guard remoteIDs.count == remote.count else { throw LANError.invalid }
         var proof = SyncProof()
@@ -445,6 +527,7 @@ enum LANSync {
                 else if case .plans = reply { reply = .conflict }
             }
             if case .conflict = reply {
+                result.developmentUnavailable = true
                 result.planConflicts.append("管理データの初期化状況が異なります")
                 await proof.save(store.projectKey)
                 return result
@@ -488,6 +571,35 @@ enum LANSync {
                 } catch LANError.memoTooLarge { result.tooLarge += 1 }
                   catch StoreError.conflictingID { result.planConflicts.append(local?.name ?? id); proof.conflicts.insert(record) }
             }
+            await proof.save(store.projectKey)
+            // Keep legacy peers on the existing protocol. The shared types
+            // separately check each project's generation, identity and digest.
+            guard developmentVersion == 1 else {
+                result.developmentUnavailable = true
+                return result
+            }
+            do {
+                let outgoing = try await PlanArchive.development(store, expecting: library)
+                switch try await run(.development(outgoing.snapshot)) {
+                case .development(let incoming, let changes, let conflicts, let needsReceipt):
+                    guard changes >= 0, conflicts >= 0 else { throw LANError.invalid }
+                    let local = try await PlanArchive.development(store, receiving: incoming, expecting: library)
+                    result.developmentSent = changes
+                    result.developmentReceived = local.changes
+                    result.developmentConflicts = max(conflicts, local.conflicts)
+                    if needsReceipt {
+                        let receipt = DevTaskReceipt(saved: local.snapshot, from: incoming)
+                        if !receipt.revisions.isEmpty {
+                            guard case .stored(true) = try await run(.confirmTasks(receipt)) else { throw LANError.invalid }
+                        }
+                    }
+                case .tooLarge: result.developmentTooLarge = true
+                case .conflict: result.developmentUnavailable = true
+                default: throw LANError.invalid
+                }
+            } catch ManagementStore.Issue.overlap { result.developmentUnavailable = true }
+              catch LANError.memoTooLarge { result.developmentTooLarge = true }
+            return result
         }
         await proof.save(store.projectKey)
         return result

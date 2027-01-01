@@ -839,8 +839,12 @@ struct ProjectLibrary: Codable, Equatable {
         return try load(key,file:file)
     }
     static func accept(_ value: ProjectPlan, key: String?, file:URL? = nil) throws -> Bool {
+        var updated: URL?
         DevArchive.lock.lock()
-        defer { DevArchive.lock.unlock() }
+        defer {
+            DevArchive.lock.unlock()
+            if let updated { NotificationCenter.default.post(name: DevArchive.changed, object: updated) }
+        }
         guard let key, !value.id.isEmpty, Set(value.steps.map(\.id)).count == value.steps.count,
               (value.links ?? []).allSatisfy({ MemoFields.validatedSourceURL($0) != nil }),
               (value.ancestry ?? []).count <= 128 else { throw StoreError.invalidTransition }
@@ -854,12 +858,84 @@ struct ProjectLibrary: Codable, Equatable {
             if current == value { return false }
             let revision = try current.digest()
             guard value.ancestry?.contains(revision) == true else { throw StoreError.conflictingID }
+            if let file, try DevArchive.read(file).wouldDiscardChanges(from: current, to: value) {
+                throw StoreError.conflictingID
+            }
             if library.launchID == current.id { library.launchID = value.id }
             library.plans[index] = value
         } else { library.plans.append(value) }
-        UserDefaults.standard.set(try JSONEncoder().encode(library), forKey: key)
+        let bytes = try JSONEncoder().encode(library)
+        if let file {
+            // Keep the recovery copy in step even when the peer disconnects
+            // between the existing plan exchange and the study exchange.
+            var dev = try DevArchive.read(file)
+            dev.planCheckpoint = bytes
+            try JSONEncoder().encode(dev).write(to: file, options: .atomic)
+            updated = file
+        }
+        UserDefaults.standard.set(bytes, forKey: key)
         return true
     }
+
+    struct Development {
+        let snapshot: DevSyncSnapshot
+        let changes: Int
+        let conflicts: Int
+        var needsReceipt = false
+    }
+
+    static func confirmTasks(_ store: PostStore, receipt: DevTaskReceipt) throws {
+        guard let key = store.projectKey else { throw StoreError.invalidTransition }
+        let file = store.managementFile
+        let original = try DevArchive.read(file)
+        let saved = try DevArchive.commit(at: file, from: original) { dev in
+            guard try load(key, file: file).managementGeneration == receipt.generation else {
+                throw ManagementStore.Issue.overlap
+            }
+            try dev.acknowledgeTasks(receipt)
+        }
+        if saved != original { NotificationCenter.default.post(name: DevArchive.changed, object: file) }
+    }
+
+    // Capture/merge the latest saved revision while holding the same lock
+    // used by editors and management recovery. Never hold it over the LAN.
+    static func development(_ store: PostStore, receiving incoming: DevSyncSnapshot? = nil,
+                            expecting start: ProjectLibrary? = nil) throws -> Development {
+        guard let key = store.projectKey else { throw StoreError.invalidTransition }
+        let file = store.managementFile
+        let original = try DevArchive.read(file)
+        var result: Development?
+        let saved = try DevArchive.commit(at: file, from: original) { dev in
+            let library = try load(key, file: file)
+            if let start {
+                guard start.managementGeneration == library.managementGeneration,
+                      start.managementStamp == library.managementStamp else { throw ManagementStore.Issue.overlap }
+            }
+            dev.prepareStudy(library: library)
+            let prior = dev.syncHistory
+            let before = try dev.syncSnapshot(library: library)
+            if let incoming {
+                let conflicts = try dev.mergeSync(incoming, library: library)
+                let after = try dev.syncSnapshot(library: library)
+                result = Development(snapshot: after, changes: after.changes(from: before), conflicts: conflicts)
+            } else {
+                result = Development(snapshot: before, changes: 0, conflicts: 0)
+            }
+            dev.trackTaskChanges(since: prior, peer: incoming)
+            result?.needsReceipt = dev.pendingTaskChanges != nil
+        }
+        guard let result else { throw LANError.invalid }
+        if original != saved {
+            NotificationCenter.default.post(name: DevArchive.changed, object: file)
+        }
+        if incoming != nil {
+            NotificationCenter.default.post(name: developmentReceived, object: file,
+                                            userInfo: ["conflicts": result.conflicts])
+        }
+        return result
+    }
+
+    static let developmentReceived = Notification.Name("Scope.receivedDevelopment")
 }
 
 extension DayLog {
@@ -899,7 +975,7 @@ struct DayDraft: Codable {
     func retainingBoth(with stored: DayLog) -> DayLog {
         var result = stored
         func joined(_ a: String, _ b: String) -> String {
-            if a == b || b.isEmpty { return a }
+            if a.utf8.elementsEqual(b.utf8) || b.isEmpty { return a }
             return a.isEmpty ? b : a + "\n\n" + b
         }
         result.text = joined(stored.text, value.text)
@@ -914,7 +990,7 @@ struct DayDraft: Codable {
                     ProjectOverview.key(prior.tag) == ProjectOverview.key(row.tag)
             }
             if let prior = items.first(where: { $0.id == row.id || sameImport($0) }) {
-                if prior.tag == row.tag && prior.text == row.text && prior.next == row.next { continue }
+                if prior.tag.utf8.elementsEqual(row.tag.utf8) && prior.text.utf8.elementsEqual(row.text.utf8) && prior.next.utf8.elementsEqual(row.next.utf8) { continue }
                 if prior.id == row.id { row.id = UUID() }
                 if sameImport(prior) { row.importedStepID = nil }
             }

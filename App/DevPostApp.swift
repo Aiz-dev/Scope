@@ -13,22 +13,22 @@ private let steel = Color(red: 0.65, green: 0.73, blue: 0.77)
 
 private enum TypeScale {
     #if os(macOS)
-    static let body = Font.system(size: 17)
-    static let label = Font.system(size: 18, weight: .semibold)
-    static let title = Font.system(size: 28, weight: .bold)
-    static let section = Font.system(size: 22, weight: .bold)
-    static let note = Font.system(size: 14)
-    static let tab = Font.system(size: 14, weight: .medium)
-    static let icon = Font.system(size: 21)
+    static let body = Font.system(size: 17, weight: .light)
+    static let label = Font.system(size: 18, weight: .light)
+    static let title = Font.system(size: 28, weight: .light)
+    static let section = Font.system(size: 22, weight: .light)
+    static let note = Font.system(size: 14, weight: .light)
+    static let tab = Font.system(size: 14, weight: .light)
+    static let icon = Font.system(size: 21, weight: .light)
     static let formWidth: CGFloat = 560
     #else
-    static let body = Font.body
-    static let label = Font.headline
-    static let title = Font.title.bold()
-    static let section = Font.title2.bold()
-    static let note = Font.footnote
-    static let tab = Font.footnote.weight(.semibold)
-    static let icon = Font.title2
+    static let body = Font.body.weight(.light)
+    static let label = Font.headline.weight(.light)
+    static let title = Font.title.weight(.light)
+    static let section = Font.title2.weight(.light)
+    static let note = Font.footnote.weight(.light)
+    static let tab = Font.footnote.weight(.light)
+    static let icon = Font.title2.weight(.light)
     static let formWidth: CGFloat = 520
     #endif
 }
@@ -205,7 +205,7 @@ struct Home: View {
                         Button("接続・同期を開く") { connecting = true }.buttonStyle(.borderedProminent)
                         Divider()
                         DisclosureGroup("データの扱い") {
-                            Text("メモ・開発ログ・プロジェクトは端末に保存し、手動で操作したときだけ同じWi-Fi上のペアリング済み端末と同期します。下書き、添付ファイルは同期しません。回答の依頼は別操作です。MacのCodexに渡すのは依頼した質問、同じスレッドの回答履歴、Macで選んだファイルです。").padding(.vertical, 8)
+                            Text("メモ・ログ・案件・体系学習の確定記録・ToDoは、同じWi-Fi上でペアリングした端末と手動で同期します。報告原文や下書き、学習の自由記述、添付ファイル、設定、認証情報は端末に残ります。回答の依頼は別操作です。MacのCodexに渡すのは依頼した質問、同じスレッドの回答履歴、Macで選んだファイルです。").padding(.vertical, 8)
                         }
                     }.frame(maxWidth: TypeScale.formWidth, alignment: .leading).padding(24).frame(maxWidth: .infinity) }
                 }
@@ -345,7 +345,7 @@ struct Home: View {
         if tab == .answers { Detail(post: p) }
         else {
             VStack(alignment: .leading, spacing: 16) {
-                Text(p.memo?.category?.rawValue ?? (p.kind == .draft ? "下書き" : "投函")).font(TypeScale.note.bold()).foregroundStyle(steel)
+                Text(p.memo?.category?.rawValue ?? (p.kind == .draft ? "下書き" : "投函")).font(TypeScale.note).foregroundStyle(steel)
                 Text(p.listTitle).font(TypeScale.section)
                 if p.listTitle != p.text { Text(p.text).textSelection(.enabled) }
                 if let name = p.memo?.attachmentName {
@@ -386,19 +386,19 @@ struct Home: View {
     }
 
     private func syncHeading(_ title: String, icon: String) -> some View {
-        Label(title, systemImage: icon).font(.headline).accessibilityAddTraits(.isHeader)
+        Label(title, systemImage: icon).font(.headline.weight(.light)).accessibilityAddTraits(.isHeader)
     }
 
     private var connection: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .top, spacing: 10) {
                 Image(systemName: "wifi")
-                    .font(.title3.weight(.medium)).frame(width: 44, height: 44)
+                    .font(.title3.weight(.light)).frame(width: 44, height: 44)
                     .background(Color(white: 0.14), in: RoundedRectangle(cornerRadius: 11))
                     .overlay(RoundedRectangle(cornerRadius: 11).strokeBorder(syncOutline))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Wi-Fi同期").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                    Text("Wi-Fi同期").font(.title2.weight(.light)).accessibilityAddTraits(.isHeader)
                     Text("同じWi-Fiで記録と計画を交換").font(.footnote).foregroundStyle(syncMuted)
                 }.frame(maxWidth: .infinity, alignment: .leading)
                 Button("閉じる") { if showingSync { dismiss() } else { connecting = false } }
@@ -409,7 +409,7 @@ struct Home: View {
             #else
             phoneConnection
             #endif
-            Label("起動先・下書き・添付・ゴミ箱は端末ごとに保持します。", systemImage: "info.circle")
+            Label("報告原文・自由記述の根拠・下書き・添付・設定は端末ごとに保持します。", systemImage: "info.circle")
                 .font(.footnote).foregroundStyle(syncMuted)
         }
         .padding(visibleSyncPadding)
@@ -436,11 +436,14 @@ struct Home: View {
                 syncHeading("接続状態", icon: "dot.radiowaves.left.and.right")
                 Label(notebook.listening ? (notebook.pairing.isEmpty ? "受信を準備中" : "受信待機中") : "受信停止中",
                       systemImage: notebook.listening ? "circle.fill" : "circle")
-                    .font(.subheadline.weight(.semibold))
+                    .font(.subheadline.weight(.light))
                     .foregroundStyle(notebook.listening && !notebook.pairing.isEmpty ? Color(red: 0.69, green: 0.83, blue: 0.75) : syncMuted)
                 if !notebook.syncMessage.isEmpty {
-                    Text(notebook.syncMessage).font(.footnote.monospaced()).foregroundStyle(syncMuted)
+                    Text(notebook.syncMessage).font(.footnote).foregroundStyle(syncMuted)
                         .textSelection(.enabled)
+                }
+                if !notebook.developmentNotice.isEmpty {
+                    Text(notebook.developmentNotice).font(.subheadline).foregroundStyle(syncMuted)
                 }
                 Text("受信を開始し、iPhoneの「Wi-Fi同期」でQRを読み取ります。")
                     .font(.footnote).foregroundStyle(syncMuted)
@@ -465,7 +468,7 @@ struct Home: View {
                     }
                     Text("QRと鍵は接続する端末にだけ見せてください。").font(.footnote).foregroundStyle(syncMuted)
                     DisclosureGroup("ペアリング鍵を表示") {
-                        Text(verbatim: notebook.pairing).font(.footnote.monospaced())
+                        Text(verbatim: notebook.pairing).font(.footnote)
                             .textSelection(.enabled).privacySensitive().padding(.top, 8)
                     }.font(.subheadline)
                 }
@@ -546,13 +549,13 @@ struct Home: View {
                 }.font(.subheadline)
             }
             syncCard {
-                syncHeading("メモ・ログ・プロジェクト", icon: "note.text")
-                Text("保存済みメモとピン留め、ログ、プロジェクトの目標・日程・リンク・タスク・状態を双方向に同期します。競合時は上書きしません。")
+                syncHeading("学習・ToDo・記録と計画", icon: "note.text")
+                Text("メモ・ログ・案件に加え、体系学習の確定記録と履歴、次の作業、単発、担当・予定・完了状態を双方向に同期します。学習記録の削除と復元も反映します。競合した内容は両端末に残します。")
                     .font(.footnote).foregroundStyle(syncMuted)
                 Button {
                     Task { await notebook.syncMemos(address: notebook.syncAddress, port: notebook.syncPort, code: notebook.syncKey) }
                 } label: {
-                    Label("メモ・ログ・計画を同期", systemImage: "arrow.trianglehead.2.clockwise").frame(maxWidth: .infinity)
+                    Label("学習・ToDo・記録と計画を同期", systemImage: "arrow.trianglehead.2.clockwise").frame(maxWidth: .infinity)
                 }.buttonStyle(ScopeButton(primary: true)).disabled(!canSync)
                 if notebook.busy { ProgressView("通信中…").font(.footnote) }
                 if !notebook.syncMessage.isEmpty {
@@ -636,17 +639,17 @@ private struct AnswerEntry: View {
                     if let notes = post.notes {
                         ForEach([("結論", notes.conclusion), ("理由", notes.reason), ("具体例", notes.example)], id: \.0) { label, value in
                             VStack(alignment: .leading, spacing: 4) {
-                                Text(label).font(TypeScale.note.bold()).foregroundStyle(steel)
+                                Text(label).font(TypeScale.note).foregroundStyle(steel)
                                 Text(value).textSelection(.enabled)
                             }.accessibilityElement(children: .combine)
                         }
                         DisclosureGroup("全文を読む", isExpanded: $expanded) { Text(answer).textSelection(.enabled).padding(.vertical, 8) }
                         Text("読取範囲　" + notes.fileName + "  1–" + String(notes.linesRead) + "行").font(TypeScale.note)
                         if notes.firstLine > 0 {
-                            Text("根拠　" + notes.fileName + "  " + String(notes.firstLine) + "–" + String(notes.lastLine) + "行").font(TypeScale.note.bold())
+                            Text("根拠　" + notes.fileName + "  " + String(notes.firstLine) + "–" + String(notes.lastLine) + "行").font(TypeScale.note)
                             #if os(macOS)
                             Button("根拠の箇所を開く") { openEvidence(notes) }
-                            if let sourceText { Text(sourceText).font(TypeScale.body.monospaced()).textSelection(.enabled) }
+                            if let sourceText { Text(sourceText).font(TypeScale.body).textSelection(.enabled) }
                             #endif
                         } else { Text("この資料では根拠を特定できませんでした。").font(TypeScale.note) }
                     } else { Text(answer).textSelection(.enabled) }
