@@ -4,6 +4,18 @@ A native macOS and iOS workspace for programming study, personal development, an
 
 Scope はプログラミング学習・実践開発・Agentic Coding を整理するための個人向け開発ワークスペースです。
 
+## Screenshots / 画面イメージ
+
+Scope v6.0 · Build 40 の開発用プレビューです。MacのネイティブSwiftUI描画とiPhone Simulatorで、同じ架空タスクを表示しています。個人の学習・開発データは使用していません。
+
+### macOS
+
+<img src="docs/screenshots/home-macos.png" alt="Scope Mac版：今日の開発・学習目標とToDoのホーム画面" width="800">
+
+### iPhone
+
+<img src="docs/screenshots/home-iphone.png" alt="Scope iPhone版：架空の学習・開発タスクを表示したホーム画面" width="320">
+
 ## Public release
 
 Scope is planned for a future public release on macOS and iOS. The project is currently in development, and the release date and distribution method have not yet been announced.
@@ -27,11 +39,11 @@ Scopeは将来的にmacOS・iOS向けアプリとして一般公開を予定し�
 - **テスト**　[成功・失敗・スキップと再試行](docs/history/tests.md) · [全221件とソース](docs/history/test-cases.md)
 - **不具合と修正**　[初期の台帳](docs/history/early-issues.md) · [Lab 以降の台帳](docs/history/issues.md) · [証拠の索引](docs/history/evidence.md)
 
-- **追跡**　[遡及Issue台帳](docs/history/retrospective-issues.md) · [Build 37以降の検収](docs/history/build37-39.md)
+- **追跡**　[遡及Issue台帳](docs/history/retrospective-issues.md) · [Build 37〜39の検収](docs/history/build37-39.md) · [Build 40の検収](docs/history/build40.md)
 
 ## Development
 
-Current baseline: **v6.0 · Build 39** (2026-12-28; production candidate b57adc0f). This repository is a public-safe source export, not a signed app distribution. The public export replaces the original personal login identifier with `Scope` and removes the developer's signing team. It does not contain anyone's private data, credentials, signing certificates or live device backups.
+Current baseline: **v6.0 · Build 40** (2026-12-30; FOLD background correction). This repository is a public-safe source export, not a signed app distribution. The public export replaces the original personal login identifier with `Scope` and removes the developer's signing team. It does not contain anyone's private data, credentials, signing certificates or live device backups.
 
 Open `DevPost.xcodeproj` in Xcode. Select the shared `DevPost` scheme and the appropriate target. Configure your own signing team, bundle identifier, and device when installing on a physical device. For the first login to a fresh installation of this export, enter ID `Scope` and choose your own password. Use a separate bundle identifier when testing alongside an existing install.
 

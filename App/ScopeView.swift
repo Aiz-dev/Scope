@@ -272,7 +272,7 @@ struct ScopeBrandMark: View {
         let hinge = upper ? UnitPoint(x: 268/1254, y: 603/1254) : UnitPoint(x: 997/1254, y: 665/1254)
         let remaining = 1 - settle(progress)
         return original
-            .overlay(Color.black.opacity(0.39 * remaining))
+            .overlay(Color.black.opacity(0.39 * remaining).mask(original))
             .clipShape(face)
             .rotation3DEffect(.degrees((upper ? -84 : 84) * remaining),
                               axis: (x: 1, y: upper ? -0.257 : -0.233, z: 0),
@@ -378,7 +378,7 @@ private struct ScopeLaunchMark: View {
                 light: Self.lightProgress(elapsed: elapsed, reduced: reduced)
             )
             .frame(width: 204, height: 204)
-            // Feather only the empty outer margin of the opaque square bitmap.
+            // Keep the original feathered launch silhouette; the logo now has an alpha channel.
             .mask(RadialGradient(colors: [.white, .clear], center: .center,
                                  startRadius: 92, endRadius: 102))
         }
